@@ -106,7 +106,7 @@ public final class EconomyWorkspace {
 
     public synchronized void recordQuote(String itemId, String displayName, String shop,
                                           BigDecimal totalPrice, long quantity, String source) {
-        Quote quote = new Quote(itemId.trim().toLowerCase(Locale.ROOT), displayName.trim(),
+        Quote quote = new Quote(canonicalItemId(itemId), displayName.trim(),
                 shop.trim(), totalPrice, quantity, source.trim(), Instant.now().toString());
         recordQuotes(List.of(quote));
     }
@@ -116,8 +116,12 @@ public final class EconomyWorkspace {
         if (incoming == null || incoming.isEmpty()) return;
         for (Quote quote : incoming) {
             if (quote == null) continue;
-            quotes.add(0, quote);
-            triggerMatchingAlerts(quote);
+            Quote canonical = canonicalItemId(quote.itemId()).equals(quote.itemId())
+                    ? quote
+                    : new Quote(canonicalItemId(quote.itemId()), quote.displayName(), quote.shop(),
+                            quote.totalPrice(), quote.quantity(), quote.source(), quote.observedAt());
+            quotes.add(0, canonical);
+            triggerMatchingAlerts(canonical);
         }
         if (quotes.size() > MAX_QUOTES) quotes.subList(MAX_QUOTES, quotes.size()).clear();
         save();
@@ -148,16 +152,16 @@ public final class EconomyWorkspace {
 
     /** Latest observed unit price per item, never an assumed zero. */
     public synchronized Optional<Quote> latest(String itemId) {
-        String id = normalizeQuery(itemId);
-        return quotes.stream().filter(q -> q.itemId().equals(id)).findFirst();
+        String id = canonicalItemId(itemId);
+        return quotes.stream().filter(q -> canonicalItemId(q.itemId()).equals(id)).findFirst();
     }
 
     /** Compares shop quotes by unit price; the newest quote per shop is used. */
     public synchronized List<Quote> compareShops(String itemId) {
-        String id = normalizeQuery(itemId);
+        String id = canonicalItemId(itemId);
         Map<String, Quote> latestByShop = new LinkedHashMap<>();
         for (Quote quote : quotes) {
-            if (quote.itemId().equals(id)) latestByShop.putIfAbsent(
+            if (canonicalItemId(quote.itemId()).equals(id)) latestByShop.putIfAbsent(
                     quote.shop().toLowerCase(Locale.ROOT), quote);
         }
         return latestByShop.values().stream()
@@ -219,7 +223,7 @@ public final class EconomyWorkspace {
     }
 
     public synchronized void addPriceAlert(String itemId, BigDecimal ceilingUnitPrice) {
-        String id = normalizeQuery(itemId);
+        String id = canonicalItemId(itemId);
         if (id.isEmpty() || id.length() > MAX_ITEM_NAME
                 || ceilingUnitPrice == null || ceilingUnitPrice.signum() < 0) {
             throw new IllegalArgumentException("Enter an item ID and a non-negative price ceiling.");
@@ -251,7 +255,7 @@ public final class EconomyWorkspace {
     private void triggerMatchingAlerts(Quote quote) {
         for (int index = 0; index < priceAlerts.size(); index++) {
             PriceAlert alert = priceAlerts.get(index);
-            if (!alert.triggered() && alert.itemId().equals(quote.itemId())
+            if (!alert.triggered() && canonicalItemId(alert.itemId()).equals(canonicalItemId(quote.itemId()))
                     && quote.unitPrice().compareTo(alert.ceilingUnitPrice()) <= 0) {
                 priceAlerts.set(index, new PriceAlert(alert.itemId(), alert.ceilingUnitPrice(),
                         alert.createdAt(), Instant.now().toString(), quote.unitPrice()));
@@ -261,8 +265,8 @@ public final class EconomyWorkspace {
 
     /** Returns a measured seven-day change only when an older sample exists at or before the cutoff. */
     public synchronized Optional<BigDecimal> changeOverSevenDays(String itemId) {
-        String id = normalizeQuery(itemId);
-        List<Quote> matching = quotes.stream().filter(q -> q.itemId().equals(id)).toList();
+        String id = canonicalItemId(itemId);
+        List<Quote> matching = quotes.stream().filter(q -> canonicalItemId(q.itemId()).equals(id)).toList();
         if (matching.size() < 2) return Optional.empty();
         Instant cutoff = Instant.now().minusSeconds(7L * 24L * 60L * 60L);
         Quote latestQuote = matching.get(0);
@@ -307,6 +311,12 @@ public final class EconomyWorkspace {
         priceAlerts.removeIf(alert -> alert == null || alert.itemId() == null
                 || alert.ceilingUnitPrice() == null);
         if (quotes.size() > MAX_QUOTES) quotes.subList(MAX_QUOTES, quotes.size()).clear();
+    }
+
+    private static String canonicalItemId(String value) {
+        String id = normalizeQuery(value);
+        if (id.isEmpty()) return "";
+        return id.contains(":") ? id : "minecraft:" + id;
     }
 
     private static String normalizeQuery(String value) {
