@@ -29,6 +29,9 @@ public final class FeatureHubScreen extends Screen {
     private final FeatureDataStore data;
     private Page page = Page.HOME;
     private int left, top, panelWidth, panelHeight, bodyTop, bodyWidth;
+    private float verticalScale = 1.0f;
+
+    private int sy(int value) { return Math.round(value * verticalScale); }
     private EditBox primary, secondary, tertiary, fourth, fifth, sixth;
     private String notice = "Your settings and records stay on this device.";
 
@@ -47,28 +50,30 @@ public final class FeatureHubScreen extends Screen {
         fourth = null;
         fifth = null;
         sixth = null;
-        panelWidth = Math.min(820, Math.max(300, width - 24));
-        panelHeight = Math.min(560, Math.max(260, height - 24));
+        panelWidth = Math.min(820, Math.max(280, width - 16));
+        panelHeight = Math.min(560, Math.max(220, height - 16));
+        verticalScale = Math.max(0.72f, Math.min(1.0f, (panelHeight - 110) / 420.0f));
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
-        bodyTop = top + 112;
+        bodyTop = top + 88;
         bodyWidth = panelWidth - 48;
 
-        addRenderableWidget(Button.builder(Component.literal("Overview"), b -> navigate(Page.HOME))
-                .bounds(left + 18, top + 72, 88, 22).build());
-        int tabX = left + 112;
-        addRenderableWidget(Button.builder(Component.literal("Streamer"), b -> navigate(Page.STREAMER))
-                .bounds(tabX, top + 72, 88, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("Chat & Safety"), b -> navigate(Page.CHAT))
-                .bounds(tabX + 94, top + 72, 112, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("Extras"), b -> navigate(Page.EXTRAS))
-                .bounds(tabX + 212, top + 72, 76, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("Farming"), b -> navigate(Page.FARMING))
-                .bounds(tabX + 294, top + 72, 82, 22).build());
-
-        addRenderableWidget(Button.builder(Component.literal("AI Assistant  [J]"),
+        // Compact two-row navigation. The assistant action stays in the header,
+        // so tabs never collide with it on narrow Minecraft GUI resolutions.
+        addRenderableWidget(Button.builder(Component.literal("AI Assistant [J]"),
                 b -> minecraft.setScreen(new AssistantScreen(null)))
-                .bounds(left + panelWidth - 164, top + 72, 146, 22).build());
+                .bounds(left + panelWidth - 138, top + 12, 120, 20).build());
+
+        String[] labels = {"Overview", "Streamer", "Chat", "Extras", "Farming"};
+        Page[] pages = {Page.HOME, Page.STREAMER, Page.CHAT, Page.EXTRAS, Page.FARMING};
+        int tabGap = 4;
+        int tabWidth = Math.max(44, (panelWidth - 36 - tabGap * 4) / 5);
+        int tabX = left + 18;
+        for (int i = 0; i < labels.length; i++) {
+            final Page target = pages[i];
+            addRenderableWidget(Button.builder(Component.literal(labels[i]), b -> navigate(target))
+                    .bounds(tabX + i * (tabWidth + tabGap), top + 58, tabWidth, 18).build());
+        }
 
         switch (page) {
             case HOME -> initHome();
@@ -80,7 +85,7 @@ public final class FeatureHubScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal("Close"),
                 b -> minecraft.setScreen(parent))
-                .bounds(left + panelWidth - 92, top + panelHeight - 34, 74, 20).build());
+                .bounds(left + panelWidth - 82, top + panelHeight - 28, 64, 18).build());
     }
 
     private void navigate(Page next) {
@@ -101,13 +106,13 @@ public final class FeatureHubScreen extends Screen {
                     }
                     save("Module preference updated.");
                     init();
-                }).bounds(left + panelWidth - 178, top + 100, 160, 20).build());
+                }).bounds(left + panelWidth - 150, top + 82, 132, 18).build());
     }
 
     private void initHome() {
-        int gap = 12;
+        int gap = 8;
         int cardWidth = (bodyWidth - gap) / 2;
-        int cardHeight = Math.max(76, Math.min(112, (panelHeight - 190) / 2));
+        int cardHeight = Math.max(54, Math.min(92, (panelHeight - 154) / 2));
         addCardButton("STREAMER TOOLS", "Auction tracking, giveaway roster and stream alerts",
                 Page.STREAMER, left + 18, bodyTop, cardWidth, cardHeight);
         addCardButton("CHAT & SAFETY", "Local filters, message review and command warnings",
@@ -127,7 +132,7 @@ public final class FeatureHubScreen extends Screen {
 
     private void initExtras() {
         if (!data.extrasEnabled) return;
-        addInput("Add a task or reminder", bodyTop + 24, bodyWidth - 104);
+        addInput("Add a task or reminder", bodyTop + sy(24), bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add task"), b -> {
             String value = value(primary);
             if (!value.isBlank()) {
@@ -145,14 +150,14 @@ public final class FeatureHubScreen extends Screen {
                 save("Task marked complete.");
                 init();
             }
-        }).bounds(left + 18, bodyTop + 50, 148, 20).build());
+        }).bounds(left + 18, bodyTop + sy(50), 148, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Clear tasks"), b -> {
             data.tasks.clear();
             save("Task list cleared.");
             init();
         }).bounds(left + 174, bodyTop + 50, 100, 20).build());
 
-        addInput("Number A", bodyTop + 190, 150);
+        addInput("Number A", bodyTop + sy(190), 150);
         addInput("Number B", bodyTop + 190, 150);
         tertiary.setX(left + 18 + 164);
         addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
@@ -163,7 +168,7 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "Enter two valid decimal numbers to calculate.";
             }
-        }).bounds(left + 18, bodyTop + 226, 100, 20).build());
+        }).bounds(left + 18, bodyTop + sy(226), 100, 20).build());
     }
 
     private void initChat() {
@@ -173,7 +178,7 @@ public final class FeatureHubScreen extends Screen {
                     data.chatFilterEnabled = !data.chatFilterEnabled;
                     save("Chat filter preference updated.");
                     init();
-                }).bounds(left + 18, bodyTop + 20, 190, 22).build());
+                }).bounds(left + 18, bodyTop + sy(20), 190, 22).build());
 
         addInput("Add word or phrase to highlight", bodyTop + 50, bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
@@ -194,7 +199,7 @@ public final class FeatureHubScreen extends Screen {
             data.blockedWords.clear();
             save("Chat rules cleared.");
             init();
-        }).bounds(left + 18, bodyTop + 92, 120, 20).build());
+        }).bounds(left + 18, bodyTop + sy(92), 120, 20).build());
     }
 
     private void initFarming() {
@@ -212,10 +217,10 @@ public final class FeatureHubScreen extends Screen {
                     }
                     save(data.farmingSessionActive ? "Farming session started." : "Farming session stopped.");
                     init();
-                }).bounds(left + 18, bodyTop + 18, 190, 22).build());
+                }).bounds(left + 18, bodyTop + sy(18), 190, 22).build());
 
         addInput("Verified payout amount", bodyTop + 50, (bodyWidth - 120) / 2);
-        addInput("Items sold (whole number)", bodyTop + 82, (bodyWidth - 120) / 2);
+        addInput("Items sold (whole number)", bodyTop + sy(82), (bodyWidth - 120) / 2);
         secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
 
         addRenderableWidget(Button.builder(Component.literal("Record verified payout"), b -> {
@@ -233,7 +238,7 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "Enter a non-negative amount and whole-number item count.";
             }
-        }).bounds(left + 18, bodyTop + 130, 190, 22).build());
+        }).bounds(left + 18, bodyTop + sy(130), 190, 22).build());
 
         addRenderableWidget(Button.builder(Component.literal("Reset session totals"), b -> {
             data.farmingRevenue = BigDecimal.ZERO;
@@ -266,8 +271,8 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + 18, bodyTop + 82, 120, 22).build());
 
-        addInput("Verified bidder name", bodyTop + 116, 180);
-        addInput("Verified bid amount", bodyTop + 148, 180);
+        addInput("Verified bidder name", bodyTop + sy(116), 180);
+        addInput("Verified bid amount", bodyTop + sy(148), 180);
         tertiary.setX(left + 210);
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
@@ -283,7 +288,7 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "A bid must be verified, greater than the current bid, and linked to a bidder.";
             }
-        }).bounds(left + 18, bodyTop + 180, 120, 22).build());
+        }).bounds(left + 18, bodyTop + sy(180), 120, 22).build());
 
         addRenderableWidget(Button.builder(Component.literal("Finish auction"), b -> {
             data.auctionActive = false;
@@ -300,8 +305,8 @@ public final class FeatureHubScreen extends Screen {
                     }
                     save("Free-entry participant roster updated.");
                     init();
-                }).bounds(left + 18, bodyTop + 208, 190, 22).build());
-        addInput("Participant name (free entry)", bodyTop + 240, 250);
+                }).bounds(left + 18, bodyTop + sy(208), 190, 22).build());
+        addInput("Participant name (free entry)", bodyTop + sy(240), 250);
         addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
             String name = value(fifth);
             if (data.giveawayOpen && !name.isBlank()
@@ -323,9 +328,9 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Close the giveaway and ensure it has at least one participant.";
             }
-        }).bounds(left + 18, bodyTop + 272, 164, 20).build());
+        }).bounds(left + 18, bodyTop + sy(272), 164, 20).build());
 
-        addInput("Local stream alert message", bodyTop + 300, 250);
+        addInput("Local stream alert message", bodyTop + sy(300), 250);
         addRenderableWidget(Button.builder(Component.literal("Create alert"), b -> {
             String alert = value(sixth);
             if (!alert.isBlank()) {
@@ -372,15 +377,15 @@ public final class FeatureHubScreen extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.fill(left, top, left + panelWidth, top + panelHeight, PANEL);
         graphics.fill(left, top, left + panelWidth, top + 3, ACCENT);
-        graphics.fill(left + 18, top + 56, left + panelWidth - 18, top + 57, BORDER);
+        graphics.fill(left + 18, top + 48, left + panelWidth - 18, top + 49, BORDER);
         graphics.drawString(font, "ECO+  /  FEATURE HUB", left + 18, top + 16, TEXT);
         graphics.drawString(font, "A clean control center for your Minecraft tools", left + 18, top + 34, MUTED);
-        graphics.drawString(font, pageTitle(), left + 20, top + 104, ACCENT);
+        graphics.drawString(font, pageTitle(), left + 20, top + 78, ACCENT);
 
         if (page == Page.HOME) {
             int gap = 12;
             int cardWidth = (bodyWidth - gap) / 2;
-            int cardHeight = Math.max(76, Math.min(112, (panelHeight - 190) / 2));
+            int cardHeight = Math.max(54, Math.min(92, (panelHeight - 154) / 2));
             drawCard(graphics, left + 18, bodyTop, cardWidth, cardHeight, "STREAMER TOOLS",
                     data.streamerEnabled, "Auction log · free-entry roster · alerts");
             drawCard(graphics, left + 18 + cardWidth + gap, bodyTop, cardWidth, cardHeight,
@@ -394,7 +399,7 @@ public final class FeatureHubScreen extends Screen {
             renderPageDetails(graphics);
         }
 
-        graphics.drawString(font, notice, left + 18, top + panelHeight - 18,
+        graphics.drawString(font, notice, left + 18, top + panelHeight - 14,
                 notice.startsWith("Could not") || notice.startsWith("Enter") ? WARN : MUTED);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
