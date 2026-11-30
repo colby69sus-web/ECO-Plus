@@ -241,6 +241,13 @@ public final class EconomyScreen extends Screen {
 
     private void fetchDonutMarket() {
         if (fetchingMarket) return;
+        var featureData = dev.ecoplus.features.FeatureDataStore.get();
+        boolean spawnerShortcut = initialSearch.equalsIgnoreCase("spawner")
+                && featureData.isFeatureEnabled("spawner-prices");
+        if (!featureData.isFeatureEnabled("market-prices") && !spawnerShortcut) {
+            notice = "Market price fetching is disabled in the feature directory.";
+            return;
+        }
         DonutSmpApiClient api = new DonutSmpApiClient(AssistantConfig.load());
         if (!api.hasApiKey()) {
             notice = "Set DONUTSMP_API_KEY in your environment to fetch live DonutSMP listings.";
