@@ -3,6 +3,8 @@ package dev.ecoplus.screens;
 import dev.ecoplus.economy.EconomyEvidenceStore;
 import dev.ecoplus.economy.EconomyWorkspace;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -81,7 +83,15 @@ public final class WorthImportScreen extends Screen {
                     .replaceAll("[^a-z0-9_.-]+", "_")
                     .replaceAll("^_+|_+$", "");
             if (itemPath.isBlank()) throw new IllegalArgumentException("Invalid item name.");
-            String itemId = itemPath.contains(":") ? itemPath : "minecraft:" + itemPath;
+            String itemId;
+            boolean vanillaItem = false;
+            if (itemPath.contains(":")) {
+                itemId = itemPath;
+            } else {
+                Identifier vanillaId = Identifier.fromNamespaceAndPath("minecraft", itemPath);
+                vanillaItem = BuiltInRegistries.ITEM.containsKey(vanillaId);
+                itemId = vanillaItem ? vanillaId.toString() : "server:" + itemPath;
+            }
 
             EconomyWorkspace.get().recordQuote(
                     itemId,
@@ -92,7 +102,9 @@ public final class WorthImportScreen extends Screen {
                     "User-confirmed visible /worth output"
             );
             EconomyEvidenceStore.removeWorthCandidate(observation);
-            notice = "Saved " + displayName + " as a user-confirmed price record.";
+            notice = vanillaItem
+                    ? "Saved " + displayName + " as a user-confirmed vanilla item price."
+                    : "Saved " + displayName + " as a custom server item. It will not match vanilla inventory automatically.";
             init();
         } catch (RuntimeException ex) {
             notice = "Could not save this candidate. Check the item name and price.";
