@@ -44,6 +44,8 @@ public final class FeatureHubScreen extends Screen {
         primary = null;
         secondary = null;
         tertiary = null;
+        fourth = null;
+        fifth = null;
         panelWidth = Math.min(820, Math.max(300, width - 24));
         panelHeight = Math.min(560, Math.max(260, height - 24));
         left = (width - panelWidth) / 2;
@@ -265,13 +267,13 @@ public final class FeatureHubScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
                 BigDecimal bid = new BigDecimal(value(tertiary));
-                if (!data.auctionActive || value(primary).isBlank()
+                if (!data.auctionActive || value(tertiary).isBlank()
                         || bid.compareTo(data.auctionCurrentBid) <= 0) throw new IllegalArgumentException();
                 data.auctionCurrentBid = bid;
-                data.auctionHighestBidder = value(primary);
+                data.auctionHighestBidder = value(tertiary);
                 save("Bid recorded as manually verified.");
-                primary.setValue("");
                 tertiary.setValue("");
+                fourth.setValue("");
                 init();
             } catch (RuntimeException ex) {
                 notice = "A bid must be verified, greater than the current bid, and linked to a bidder.";
@@ -293,12 +295,12 @@ public final class FeatureHubScreen extends Screen {
                 }).bounds(left + 18, bodyTop + 246, 190, 22).build());
         addInput("Participant name (free entry)", bodyTop + 282, bodyWidth - 120);
         addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
-            String name = value(primary);
+            String name = value(fifth);
             if (data.giveawayOpen && !name.isBlank()
                     && !data.giveawayParticipants.contains(name)) {
                 data.giveawayParticipants.add(name);
                 save("Participant added.");
-                primary.setValue("");
+                fifth.setValue("");
                 init();
             } else {
                 notice = "Open the giveaway and enter a unique participant name.";
@@ -324,7 +326,9 @@ public final class FeatureHubScreen extends Screen {
         box.setHint(Component.literal(hint));
         if (primary == null) primary = box;
         else if (secondary == null) secondary = box;
-        else tertiary = box;
+        else if (tertiary == null) tertiary = box;
+        else if (fourth == null) fourth = box;
+        else fifth = box;
     }
 
     private String value(EditBox box) {
