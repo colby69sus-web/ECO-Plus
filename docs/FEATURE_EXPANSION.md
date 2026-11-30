@@ -1,6 +1,6 @@
 # ECO+ Feature Expansion — Economy, Streamer, Chat, QoL and Farming
 
-This document describes the current implementation on the ECO+ 0.4.0 feature branch. The project remains a draft and requires in-game review at multiple resolutions and live-server validation.
+This document describes the current implementation on the ECO+ 0.5.0 feature branch. The project remains a draft and requires in-game review at multiple resolutions and live-server validation.
 
 ## Module directory
 
