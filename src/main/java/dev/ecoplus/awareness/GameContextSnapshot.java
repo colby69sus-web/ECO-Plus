@@ -55,7 +55,7 @@ public record GameContextSnapshot(
             }
         }
 
-        String dimension = client.level.dimension().location().toString();
+        String dimension = client.level.dimension().identifier().toString();
         String coordinates = String.format(
                 Locale.ROOT,
                 "%.1f, %.1f, %.1f",

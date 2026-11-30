@@ -142,14 +142,6 @@ public final class AssistantScreen extends Screen {
     }
 
     @Override
-    public void tick() {
-        super.tick();
-        if (messageInput != null) {
-            messageInput.tick();
-        }
-    }
-
-    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
 
