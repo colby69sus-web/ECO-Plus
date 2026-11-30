@@ -19,7 +19,7 @@ public final class WorthImportScreen extends Screen {
     private static final int MUTED = 0xFF9BAABD;
     private static final int ACCENT = 0xFF63C7B2;
     private static final int WARN = 0xFFFFC779;
-    private static final int ROW_HEIGHT = 48;
+    private static final int ROW_HEIGHT = 66;
 
     private final Screen parent;
     private int left, top, panelWidth, panelHeight;
@@ -65,12 +65,12 @@ public final class WorthImportScreen extends Screen {
             EconomyEvidenceStore.WorthPriceObservation observation = candidates.get(index);
             int y = viewportTop + row * ROW_HEIGHT;
             addRenderableWidget(Button.builder(Component.literal("Confirm & save"), b -> confirm(observation))
-                    .bounds(left + panelWidth - 224, y + 6, 104, 20).build());
+                    .bounds(left + 18, y + 40, 112, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Ignore"), b -> {
                 EconomyEvidenceStore.removeWorthCandidate(observation);
                 notice = "Candidate ignored.";
                 init();
-            }).bounds(left + panelWidth - 112, y + 6, 88, 20).build());
+            }).bounds(left + 138, y + 40, 88, 20).build());
         }
     }
 
@@ -132,13 +132,11 @@ public final class WorthImportScreen extends Screen {
             var observation = candidates.get(index);
             int y = viewportTop + row * ROW_HEIGHT;
             graphics.fill(left + 16, y, left + panelWidth - 16, y + ROW_HEIGHT - 3, TILE);
-            graphics.drawString(font, fit(observation.candidate().itemName(), 200),
-                    left + 24, y + 6, TEXT);
+            graphics.drawString(font, fit(observation.candidate().itemName(), panelWidth - 56),
+                    left + 24, y + 7, TEXT);
             String price = observation.candidate().totalPrice().toPlainString()
                     + " total · " + observation.candidate().quantity() + " item(s)";
-            graphics.drawString(font, price, left + 24, y + 21, ACCENT);
-            graphics.drawString(font, observation.receivedAt().toString(),
-                    left + 24, y + 34, MUTED);
+            graphics.drawString(font, fit(price, panelWidth - 56), left + 24, y + 23, ACCENT);
         }
         graphics.disableScissor();
 
