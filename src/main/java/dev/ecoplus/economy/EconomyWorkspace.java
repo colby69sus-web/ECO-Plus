@@ -108,9 +108,18 @@ public final class EconomyWorkspace {
                                           BigDecimal totalPrice, long quantity, String source) {
         Quote quote = new Quote(itemId.trim().toLowerCase(Locale.ROOT), displayName.trim(),
                 shop.trim(), totalPrice, quantity, source.trim(), Instant.now().toString());
-        quotes.add(0, quote);
+        recordQuotes(List.of(quote));
+    }
+
+    /** Adds a batch of sourced listings with one disk write instead of one write per row. */
+    public synchronized void recordQuotes(List<Quote> incoming) {
+        if (incoming == null || incoming.isEmpty()) return;
+        for (Quote quote : incoming) {
+            if (quote == null) continue;
+            quotes.add(0, quote);
+            triggerMatchingAlerts(quote);
+        }
         if (quotes.size() > MAX_QUOTES) quotes.subList(MAX_QUOTES, quotes.size()).clear();
-        triggerMatchingAlerts(quote);
         save();
     }
 
