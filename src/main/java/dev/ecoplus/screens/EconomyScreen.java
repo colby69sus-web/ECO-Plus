@@ -48,6 +48,7 @@ public final class EconomyScreen extends Screen {
     private String comparisonItem = "";
     private boolean showComparison;
     private boolean fetchingMarket;
+    private EconomyWorkspace.InventoryResult inventoryResult;
 
     public EconomyScreen(Screen parent) {
         this(parent, "market", "");
@@ -300,10 +301,10 @@ public final class EconomyScreen extends Screen {
             quantities.merge(id, (long) stack.getCount(), Math::addExact);
         }
         try {
-            var result = workspace.valueInventory(quantities);
-            notice = "Known value: " + result.knownValue().toPlainString() + " across "
-                    + result.knownItems() + " priced items. Unpriced item types: "
-                    + result.unpricedItems().size() + ".";
+            inventoryResult = workspace.valueInventory(quantities);
+            notice = "Known value: " + inventoryResult.knownValue().toPlainString()
+                    + " across " + inventoryResult.knownItems() + " priced items. Unpriced item types: "
+                    + inventoryResult.unpricedItems().size() + ".";
         } catch (RuntimeException ex) {
             notice = "Inventory valuation failed: " + ex.getMessage();
         }
@@ -345,20 +346,21 @@ public final class EconomyScreen extends Screen {
             case ALERTS -> "Price pings · set a maximum price per item";
         }, left + 16, top + 32, MUTED);
         if (page == Page.MARKET && panelHeight >= 480) {
-            graphics.drawString(font, "Recent price history", left + 16, top + 344, ACCENT);
+            graphics.drawString(font, "LATEST ITEM DATABASE MATCHES", left + 16, top + 344, ACCENT);
+            List<EconomyWorkspace.Quote> latestQuotes = workspace.latestQuotes(value(6), 6);
             List<EconomyWorkspace.Quote> history = workspace.history(value(6));
-            for (int i = 0; i < Math.min(5, history.size()); i++) {
-                var quote = history.get(i);
-                String historyLine = quote.displayName() + " · " + quote.shop() + " · "
-                        + quote.unitPrice().toPlainString() + "/item · " + quote.observedAt();
+            for (int i = 0; i < latestQuotes.size(); i++) {
+                var quote = latestQuotes.get(i);
+                String historyLine = quote.displayName() + " · " + quote.unitPrice().toPlainString()
+                        + "/item · " + quote.shop();
                 graphics.drawString(font, fitText(historyLine, panelWidth - 244),
                         left + 16, top + 362 + i * 13, MUTED);
             }
-            if (history.isEmpty()) graphics.drawString(font, "No saved price records yet.",
+            if (latestQuotes.isEmpty()) graphics.drawString(font, "No saved price records yet.",
                     left + 16, top + 362, MUTED);
 
-            graphics.drawString(font, "Item database matches: "
-                    + workspace.searchItems(value(6)).size(), left + 16, top + 430, MUTED);
+            graphics.drawString(font, "Database items: "
+                    + workspace.searchItems(value(6)).size(), left + 16, top + 443, MUTED);
 
             if (panelWidth >= 560 && !history.isEmpty()) {
                 String chartItem = history.get(0).itemId();
@@ -438,6 +440,26 @@ public final class EconomyScreen extends Screen {
                     left + 16, top + 126, WARN);
             graphics.drawString(font, "Record verified prices in Market to improve coverage.",
                     left + 16, top + 144, MUTED);
+            if (inventoryResult != null) {
+                graphics.drawString(font, "KNOWN INVENTORY VALUE: "
+                        + inventoryResult.knownValue().toPlainString(), left + 16, top + 174, ACCENT);
+                graphics.drawString(font, "Priced item quantity: " + inventoryResult.knownItems()
+                        + " · Unpriced item types: " + inventoryResult.unpricedItems().size(),
+                        left + 16, top + 192, MUTED);
+                int visible = Math.max(0, Math.min(8, (panelHeight - 250) / 14));
+                for (int i = 0; i < Math.min(visible, inventoryResult.unpricedItems().size()); i++) {
+                    String line = inventoryResult.unpricedItems().get(i);
+                    graphics.drawString(font, fitText("Unpriced: " + line, panelWidth - 36),
+                            left + 16, top + 216 + i * 14, WARN);
+                }
+                if (inventoryResult.unpricedItems().size() > visible && visible > 0) {
+                    graphics.drawString(font, (inventoryResult.unpricedItems().size() - visible)
+                            + " more unpriced item types not shown.", left + 16,
+                            top + 216 + visible * 14, MUTED);
+                }
+            } else {
+                graphics.drawString(font, "Press Value current inventory to calculate.", left + 16, top + 174, MUTED);
+            }
         }
         graphics.drawString(font, notice, left + 16, top + panelHeight - 42,
                 notice.startsWith("Enter") || notice.startsWith("Inventory valuation failed") ? WARN : MUTED);
