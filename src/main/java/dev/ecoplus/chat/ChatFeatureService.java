@@ -2,8 +2,6 @@ package dev.ecoplus.chat;
 
 import dev.ecoplus.features.FeatureDataStore;
 
-import java.util.Locale;
-
 /** Observes client-visible chat and outgoing command text without suppressing or executing anything. */
 public final class ChatFeatureService {
     private ChatFeatureService() {}
@@ -15,7 +13,7 @@ public final class ChatFeatureService {
 
         ChatFilterEngine engine = new ChatFilterEngine();
         for (String word : data.blockedWords) {
-            engine.addBlockedWord(word);
+            if (word != null && !word.isBlank() && word.length() <= 48) engine.addBlockedWord(word);
         }
         ChatFilterEngine.Category category = engine.classify(message);
         if (category != ChatFilterEngine.Category.NORMAL) {
