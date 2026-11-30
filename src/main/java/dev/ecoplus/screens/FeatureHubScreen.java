@@ -28,6 +28,7 @@ public final class FeatureHubScreen extends Screen {
     private final Screen parent;
     private final FeatureDataStore data;
     private Page page = Page.HOME;
+    private String subSection = "tasks";
     private int left, top, panelWidth, panelHeight, bodyTop, bodyWidth;
     private float verticalScale = 1.0f;
 
@@ -50,6 +51,12 @@ public final class FeatureHubScreen extends Screen {
             case "FARMING" -> Page.FARMING;
             default -> Page.HOME;
         };
+        this.subSection = switch (this.page) {
+            case STREAMER -> "auction";
+            case CHAT -> "rules";
+            case EXTRAS -> "tasks";
+            default -> "track";
+        };
     }
 
     @Override
@@ -66,8 +73,13 @@ public final class FeatureHubScreen extends Screen {
         verticalScale = Math.max(0.72f, Math.min(1.0f, (panelHeight - 110) / 420.0f));
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
-        bodyTop = top + 88;
+        bodyTop = top + switch (page) {
+            case HOME -> 88;
+            case FARMING -> 106;
+            default -> 128;
+        };
         bodyWidth = panelWidth - 48;
+        initSubNavigation();
 
         addRenderableWidget(Button.builder(Component.literal("Economy"),
                 b -> minecraft.setScreen(new EconomyScreen(this)))
@@ -105,7 +117,39 @@ public final class FeatureHubScreen extends Screen {
 
     private void navigate(Page next) {
         page = next;
+        subSection = switch (next) {
+            case STREAMER -> "auction";
+            case CHAT -> "rules";
+            case EXTRAS -> "tasks";
+            default -> "track";
+        };
         init();
+    }
+
+    private void initSubNavigation() {
+        String[] labels = switch (page) {
+            case STREAMER -> new String[]{"Auction", "Giveaway", "Alerts"};
+            case CHAT -> new String[]{"Rules", "Second chat"};
+            case EXTRAS -> new String[]{"To-do", "Calculator"};
+            default -> new String[0];
+        };
+        String[] ids = switch (page) {
+            case STREAMER -> new String[]{"auction", "giveaway", "alerts"};
+            case CHAT -> new String[]{"rules", "second"};
+            case EXTRAS -> new String[]{"tasks", "calculator"};
+            default -> new String[0];
+        };
+        if (labels.length == 0) return;
+        int gap = 4;
+        int buttonWidth = (panelWidth - 36 - gap * (labels.length - 1)) / labels.length;
+        for (int i = 0; i < labels.length; i++) {
+            final String target = ids[i];
+            addRenderableWidget(Button.builder(Component.literal(labels[i]), b -> {
+                subSection = target;
+                init();
+            }).bounds(left + 18 + i * (buttonWidth + gap), top + 104,
+                    buttonWidth, 18).build());
+        }
     }
 
     private void addModuleToggle(String label, boolean enabled, int module) {
@@ -147,115 +191,122 @@ public final class FeatureHubScreen extends Screen {
 
     private void initExtras() {
         if (!data.extrasEnabled) return;
-        addInput("Add a task or reminder", bodyTop + sy(24), bodyWidth - 104);
+        if (subSection.equals("calculator")) {
+            int half = Math.max(100, (bodyWidth - 28) / 2);
+            addInput("Number A", bodyTop, half);
+            addInput("Number B", bodyTop, half);
+            tertiary.setX(left + 18 + half + 10);
+            addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
+                try {
+                    BigDecimal a = new BigDecimal(value(secondary));
+                    BigDecimal d = new BigDecimal(value(tertiary));
+                    notice = "Exact result: " + dev.ecoplus.extras.CalculatorEngine.multiply(a, d).toPlainString();
+                } catch (RuntimeException ex) {
+                    notice = "Enter two valid decimal numbers.";
+                }
+            }).bounds(left + 18, bodyTop + sy(26), 100, 18).build());
+            return;
+        }
+
+        addInput("Add a task", bodyTop, bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add task"), b -> {
-            String value = value(primary);
-            if (!value.isBlank()) {
-                data.tasks.add(value);
+            String task = value(primary);
+            if (!task.isBlank()) {
+                data.tasks.add(task);
                 if (data.tasks.size() > 100) data.tasks.remove(0);
                 save("Task added.");
                 primary.setValue("");
                 init();
             }
-        }).bounds(left + panelWidth - 118, bodyTop + sy(24), 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop, 100, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Complete first task"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("Complete first"), b -> {
             if (!data.tasks.isEmpty()) {
                 data.tasks.remove(0);
-                save("Task marked complete.");
+                save("First task completed.");
                 init();
             }
-        }).bounds(left + 18, bodyTop + sy(50), 148, 20).build());
+        }).bounds(left + 18, bodyTop + sy(28), 122, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Clear tasks"), b -> {
             data.tasks.clear();
             save("Task list cleared.");
             init();
-        }).bounds(left + 174, bodyTop + sy(50), 100, 20).build());
-
-        addInput("Number A", bodyTop + sy(190), Math.min(150, (bodyWidth - 28) / 2));
-        addInput("Number B", bodyTop + sy(190), Math.min(150, (bodyWidth - 28) / 2));
-        tertiary.setX(left + 18 + Math.min(164, (bodyWidth + 4) / 2));
-        addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
-            try {
-                BigDecimal a = new BigDecimal(value(secondary));
-                BigDecimal d = new BigDecimal(value(tertiary));
-                notice = "Exact result: " + dev.ecoplus.extras.CalculatorEngine.multiply(a, d).toPlainString();
-            } catch (RuntimeException ex) {
-                notice = "Enter two valid decimal numbers to calculate.";
-            }
-        }).bounds(left + 18, bodyTop + sy(226), 100, 20).build());
+        }).bounds(left + 146, bodyTop + sy(28), 100, 18).build());
     }
 
     private void initChat() {
         if (!data.chatSafetyEnabled) return;
-        addRenderableWidget(Button.builder(Component.literal("Chat filter: " + (data.chatFilterEnabled ? "ON" : "OFF")),
-                b -> {
-                    data.chatFilterEnabled = !data.chatFilterEnabled;
-                    save("Chat filter preference updated.");
-                    init();
-                }).bounds(left + 18, bodyTop + sy(20), 190, 22).build());
+        if (subSection.equals("second")) {
+            addRenderableWidget(Button.builder(Component.literal("Second chat: "
+                            + (data.secondChatEnabled ? "ON" : "OFF")), b -> {
+                data.secondChatEnabled = !data.secondChatEnabled;
+                save(data.secondChatEnabled ? "Second chat capture enabled." : "Second chat capture disabled.");
+                init();
+            }).bounds(left + 18, bodyTop, Math.min(150, bodyWidth - 8), 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Clear history"), b -> {
+                data.recentChatMessages.clear();
+                save("Second chat history cleared.");
+                init();
+            }).bounds(left + Math.min(174, panelWidth - 116), bodyTop, 98, 20).build());
+            return;
+        }
 
-        addInput("Add word or phrase to highlight", bodyTop + sy(50), bodyWidth - 104);
+        addRenderableWidget(Button.builder(Component.literal("Chat filter: "
+                        + (data.chatFilterEnabled ? "ON" : "OFF")), b -> {
+            data.chatFilterEnabled = !data.chatFilterEnabled;
+            save("Chat filter preference updated.");
+            init();
+        }).bounds(left + 18, bodyTop, 160, 20).build());
+
+        addInput("Word or phrase to highlight", bodyTop + sy(26), bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
-            String value = value(primary).toLowerCase(Locale.ROOT);
-            if (value.length() > 48) {
+            String rule = value(primary).toLowerCase(Locale.ROOT);
+            if (rule.length() > 48) {
                 notice = "Chat rules must be 48 characters or fewer.";
                 return;
             }
-            if (!value.isBlank() && !data.blockedWords.contains(value)) {
-                data.blockedWords.add(value);
+            if (!rule.isBlank() && !data.blockedWords.contains(rule)) {
+                data.blockedWords.add(rule);
                 save("Chat rule added.");
                 primary.setValue("");
                 init();
             }
-        }).bounds(left + panelWidth - 118, bodyTop + sy(50), 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + sy(26), 100, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Clear all rules"), b -> {
             data.blockedWords.clear();
             save("Chat rules cleared.");
             init();
-        }).bounds(left + 18, bodyTop + sy(92), 120, 20).build());
-
-        addRenderableWidget(Button.builder(Component.literal("Second chat: "
-                        + (data.secondChatEnabled ? "ON" : "OFF")), b -> {
-            data.secondChatEnabled = !data.secondChatEnabled;
-            save(data.secondChatEnabled ? "Second chat capture enabled." : "Second chat capture disabled.");
-            init();
-        }).bounds(left + 18, bodyTop + sy(122), 150, 20).build());
-
-        addRenderableWidget(Button.builder(Component.literal("Clear chat history"), b -> {
-            data.recentChatMessages.clear();
-            save("Second chat history cleared.");
-            init();
-        }).bounds(left + 176, bodyTop + sy(122), 140, 20).build());
+        }).bounds(left + 18, bodyTop + sy(52), 120, 18).build());
 
         addRenderableWidget(Button.builder(Component.literal("Text format helper"), b ->
                 minecraft.setScreen(new ColorCodeScreen(this)))
-                .bounds(left + 18, bodyTop + sy(152), 150, 20).build());
+                .bounds(left + 146, bodyTop + sy(52), 150, 18).build());
     }
 
     private void initFarming() {
         if (!data.farmingEnabled) return;
-        addRenderableWidget(Button.builder(Component.literal("Session: " + (data.farmingSessionActive ? "RUNNING" : "STOPPED")),
-                b -> {
-                    long now = System.currentTimeMillis();
-                    if (data.farmingSessionActive) {
-                        data.farmingElapsedMillis += Math.max(0, now - data.farmingStartedAtEpochMillis);
-                        data.farmingSessionActive = false;
-                        data.farmingStartedAtEpochMillis = 0;
-                    } else {
-                        data.farmingSessionActive = true;
-                        data.farmingStartedAtEpochMillis = now;
-                    }
-                    save(data.farmingSessionActive ? "Farming session started." : "Farming session stopped.");
-                    init();
-                }).bounds(left + 18, bodyTop + sy(18), 190, 22).build());
+        addRenderableWidget(Button.builder(Component.literal("Session: "
+                        + (data.farmingSessionActive ? "RUNNING" : "STOPPED")), b -> {
+            long now = System.currentTimeMillis();
+            if (data.farmingSessionActive) {
+                data.farmingElapsedMillis += Math.max(0, now - data.farmingStartedAtEpochMillis);
+                data.farmingSessionActive = false;
+                data.farmingStartedAtEpochMillis = 0;
+            } else {
+                data.farmingSessionActive = true;
+                data.farmingStartedAtEpochMillis = now;
+            }
+            save(data.farmingSessionActive ? "Farming session started." : "Farming session stopped.");
+            init();
+        }).bounds(left + 18, bodyTop, 170, 20).build());
 
-        addInput("Verified payout amount", bodyTop + sy(50), (bodyWidth - 120) / 2);
-        addInput("Items sold (whole number)", bodyTop + sy(82), (bodyWidth - 120) / 2);
-        secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
+        int half = Math.max(100, (bodyWidth - 28) / 2);
+        addInput("Verified payout", bodyTop + sy(26), half);
+        addInput("Items sold", bodyTop + sy(26), half);
+        secondary.setX(left + 18 + half + 10);
 
-        addRenderableWidget(Button.builder(Component.literal("Record verified payout"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("Record payout"), b -> {
             try {
                 BigDecimal amount = new BigDecimal(value(primary));
                 long count = Long.parseLong(value(secondary));
@@ -269,40 +320,50 @@ public final class FeatureHubScreen extends Screen {
                 secondary.setValue("");
                 init();
             } catch (RuntimeException ex) {
-                notice = "Enter a non-negative amount and whole-number item count.";
+                notice = "Enter a non-negative payout and whole-number item count.";
             }
-        }).bounds(left + 18, bodyTop + sy(130), 190, 22).build());
+        }).bounds(left + 18, bodyTop + sy(52), 130, 18).build());
 
         addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
-                        ? "Cancel 60-second test" : "Start 60-second test"), b -> {
+                        ? "Cancel 60s test" : "Start 60s test"), b -> {
             data.toggleMinuteTest(System.currentTimeMillis());
-            notice = data.minuteTestActive
-                    ? "60-second test started. Only verified payout records count."
-                    : "60-second test cancelled.";
+            notice = data.minuteTestActive ? "60-second sample started." : "60-second sample cancelled.";
             init();
-        }).bounds(left + 18, bodyTop + sy(160), 190, 22).build());
+        }).bounds(left + 154, bodyTop + sy(52), 132, 18).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Reset session totals"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("Reset totals"), b -> {
             if (data.minuteTestActive) data.cancelMinuteTest();
             data.farmingRevenue = BigDecimal.ZERO;
             data.farmingItems = 0;
             data.farmingPayoutCount = 0;
-            save("Session totals reset.");
+            data.farmingElapsedMillis = 0;
+            save("Current session totals reset. Lifetime totals were kept.");
             init();
-        }).bounds(left + 220, bodyTop + sy(130), 160, 22).build());
+        }).bounds(left + 18, bodyTop + sy(78), 130, 18).build());
     }
 
     private void initStreamer() {
         if (!data.streamerEnabled) return;
-        addInput("Auction item name", bodyTop + sy(18), Math.min(180, (bodyWidth - 28) / 2));
-        addInput("Starting bid / next bid", bodyTop + sy(50), Math.min(180, (bodyWidth - 28) / 2));
-        secondary.setX(left + 18 + Math.min(210, (bodyWidth + 4) / 2));
+        switch (subSection) {
+            case "giveaway" -> initGiveawaySection();
+            case "alerts" -> initStreamerAlertsSection();
+            default -> initAuctionSection();
+        }
+    }
+
+    private void initAuctionSection() {
+        int half = Math.max(100, (bodyWidth - 28) / 2);
+        addInput("Auction item", bodyTop, half);
+        addInput("Starting bid", bodyTop, half);
+        secondary.setX(left + 18 + half + 10);
 
         addRenderableWidget(Button.builder(Component.literal("Start auction"), b -> {
-            String item = value(primary);
             try {
+                String item = value(primary);
                 BigDecimal bid = new BigDecimal(value(secondary));
-                if (item.isBlank() || bid.signum() < 0 || data.auctionActive) throw new IllegalArgumentException();
+                if (item.isBlank() || bid.signum() < 0 || data.auctionActive) {
+                    throw new IllegalArgumentException();
+                }
                 data.auctionItem = item;
                 data.auctionCurrentBid = bid;
                 data.auctionHighestBidder = "Starting bid";
@@ -310,18 +371,20 @@ public final class FeatureHubScreen extends Screen {
                 save("Local auction tracker started.");
                 init();
             } catch (RuntimeException ex) {
-                notice = "Enter an item and a non-negative starting bid. Finish the active auction first.";
+                notice = "Enter an item and a valid starting bid; close any active auction first.";
             }
-        }).bounds(left + 18, bodyTop + sy(82), 120, 22).build());
+        }).bounds(left + 18, bodyTop + sy(26), 124, 18).build());
 
-        addInput("Verified bidder name", bodyTop + sy(116), Math.min(180, (bodyWidth - 28) / 2));
-        addInput("Verified bid amount", bodyTop + sy(148), Math.min(180, (bodyWidth - 28) / 2));
-        tertiary.setX(left + 18 + Math.min(210, (bodyWidth + 4) / 2));
+        addInput("Verified bidder", bodyTop + sy(52), half);
+        addInput("Verified bid", bodyTop + sy(52), half);
+        fourth.setX(left + 18 + half + 10);
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
                 BigDecimal bid = new BigDecimal(value(fourth));
                 if (!data.auctionActive || value(tertiary).isBlank()
-                        || bid.compareTo(data.auctionCurrentBid) <= 0) throw new IllegalArgumentException();
+                        || bid.compareTo(data.auctionCurrentBid) <= 0) {
+                    throw new IllegalArgumentException();
+                }
                 data.auctionCurrentBid = bid;
                 data.auctionHighestBidder = value(tertiary);
                 save("Bid recorded as manually verified.");
@@ -329,39 +392,42 @@ public final class FeatureHubScreen extends Screen {
                 fourth.setValue("");
                 init();
             } catch (RuntimeException ex) {
-                notice = "A bid must be verified, greater than the current bid, and linked to a bidder.";
+                notice = "A verified bid must exceed the current bid and include a bidder name.";
             }
-        }).bounds(left + 18, bodyTop + sy(180), 120, 22).build());
-
+        }).bounds(left + 18, bodyTop + sy(78), 124, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Finish auction"), b -> {
             data.auctionActive = false;
             save("Auction tracker closed.");
             init();
-        }).bounds(left + 150, bodyTop + sy(180), 130, 22).build());
+        }).bounds(left + 150, bodyTop + sy(78), 130, 18).build());
+    }
 
-        addRenderableWidget(Button.builder(Component.literal("Giveaway: " + (data.giveawayOpen ? "OPEN" : "CLOSED")),
-                b -> {
-                    data.giveawayOpen = !data.giveawayOpen;
-                    if (data.giveawayOpen) {
-                        data.giveawayParticipants.clear();
-                        data.giveawayWinner = "";
-                    }
-                    save("Free-entry participant roster updated.");
-                    init();
-                }).bounds(left + 18, bodyTop + sy(208), 190, 22).build());
-        addInput("Participant name (free entry)", bodyTop + sy(240), Math.min(250, bodyWidth - 28));
-        addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
-            String name = value(fifth);
+    private void initGiveawaySection() {
+        addRenderableWidget(Button.builder(Component.literal("Giveaway: "
+                        + (data.giveawayOpen ? "OPEN" : "CLOSED")), b -> {
+            data.giveawayOpen = !data.giveawayOpen;
+            if (data.giveawayOpen) {
+                data.giveawayParticipants.clear();
+                data.giveawayWinner = "";
+            }
+            save("Free-entry participant roster updated.");
+            init();
+        }).bounds(left + 18, bodyTop, 180, 20).build());
+
+        addInput("Participant name (free entry)", bodyTop + sy(28), bodyWidth - 128);
+        addRenderableWidget(Button.builder(Component.literal("Add"), b -> {
+            String name = value(primary);
             if (data.giveawayOpen && !name.isBlank()
                     && !data.giveawayParticipants.contains(name)) {
                 data.giveawayParticipants.add(name);
                 save("Participant added.");
-                fifth.setValue("");
+                primary.setValue("");
                 init();
             } else {
                 notice = "Open the giveaway and enter a unique participant name.";
             }
-        }).bounds(left + 280, bodyTop + sy(240), 110, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + sy(28), 100, 20).build());
+
         addRenderableWidget(Button.builder(Component.literal("Pick free-entry winner"), b -> {
             if (!data.giveawayOpen && !data.giveawayParticipants.isEmpty()) {
                 int index = ThreadLocalRandom.current().nextInt(data.giveawayParticipants.size());
@@ -371,21 +437,24 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Close the giveaway and ensure it has at least one participant.";
             }
-        }).bounds(left + 18, bodyTop + sy(272), 164, 20).build());
+        }).bounds(left + 18, bodyTop + sy(54), 164, 18).build());
+    }
 
-        addInput("Local stream alert message", bodyTop + sy(300), Math.min(250, bodyWidth - 28));
+    private void initStreamerAlertsSection() {
+        addInput("Local stream alert message", bodyTop, bodyWidth - 128);
         addRenderableWidget(Button.builder(Component.literal("Create alert"), b -> {
-            String alert = value(sixth);
+            String alert = value(primary);
             if (!alert.isBlank()) {
                 data.recentAlerts.add(0, "STREAM ALERT: " + alert);
-                while (data.recentAlerts.size() > 50) data.recentAlerts.remove(data.recentAlerts.size() - 1);
+                while (data.recentAlerts.size() > 50)
+                    data.recentAlerts.remove(data.recentAlerts.size() - 1);
                 save("Local stream alert created. No external service was contacted.");
-                sixth.setValue("");
+                primary.setValue("");
                 init();
             } else {
                 notice = "Enter a message for the local stream alert.";
             }
-        }).bounds(left + 280, bodyTop + sy(300), 110, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop, 100, 20).build());
     }
 
     private void addInput(String hint, int y, int w) {
