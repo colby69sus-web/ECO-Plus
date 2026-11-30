@@ -157,9 +157,9 @@ public final class FeatureHubScreen extends Screen {
             init();
         }).bounds(left + 174, bodyTop + sy(50), 100, 20).build());
 
-        addInput("Number A", bodyTop + sy(190), 150);
-        addInput("Number B", bodyTop + sy(190), 150);
-        tertiary.setX(left + 18 + 164);
+        addInput("Number A", bodyTop + sy(190), Math.min(150, (bodyWidth - 28) / 2));
+        addInput("Number B", bodyTop + sy(190), Math.min(150, (bodyWidth - 28) / 2));
+        tertiary.setX(left + 18 + Math.min(164, (bodyWidth + 4) / 2));
         addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
             try {
                 BigDecimal a = new BigDecimal(value(secondary));
@@ -251,9 +251,9 @@ public final class FeatureHubScreen extends Screen {
 
     private void initStreamer() {
         if (!data.streamerEnabled) return;
-        addInput("Auction item name", bodyTop + sy(18), 180);
-        addInput("Starting bid / next bid", bodyTop + sy(50), 180);
-        secondary.setX(left + 210);
+        addInput("Auction item name", bodyTop + sy(18), Math.min(180, (bodyWidth - 28) / 2));
+        addInput("Starting bid / next bid", bodyTop + sy(50), Math.min(180, (bodyWidth - 28) / 2));
+        secondary.setX(left + 18 + Math.min(210, (bodyWidth + 4) / 2));
 
         addRenderableWidget(Button.builder(Component.literal("Start auction"), b -> {
             String item = value(primary);
@@ -271,9 +271,9 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + 18, bodyTop + sy(82), 120, 22).build());
 
-        addInput("Verified bidder name", bodyTop + sy(116), 180);
-        addInput("Verified bid amount", bodyTop + sy(148), 180);
-        tertiary.setX(left + 210);
+        addInput("Verified bidder name", bodyTop + sy(116), Math.min(180, (bodyWidth - 28) / 2));
+        addInput("Verified bid amount", bodyTop + sy(148), Math.min(180, (bodyWidth - 28) / 2));
+        tertiary.setX(left + 18 + Math.min(210, (bodyWidth + 4) / 2));
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
                 BigDecimal bid = new BigDecimal(value(fourth));
@@ -306,7 +306,7 @@ public final class FeatureHubScreen extends Screen {
                     save("Free-entry participant roster updated.");
                     init();
                 }).bounds(left + 18, bodyTop + sy(208), 190, 22).build());
-        addInput("Participant name (free entry)", bodyTop + sy(240), 250);
+        addInput("Participant name (free entry)", bodyTop + sy(240), Math.min(250, bodyWidth - 28));
         addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
             String name = value(fifth);
             if (data.giveawayOpen && !name.isBlank()
@@ -330,7 +330,7 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + 18, bodyTop + sy(272), 164, 20).build());
 
-        addInput("Local stream alert message", bodyTop + sy(300), 250);
+        addInput("Local stream alert message", bodyTop + sy(300), Math.min(250, bodyWidth - 28));
         addRenderableWidget(Button.builder(Component.literal("Create alert"), b -> {
             String alert = value(sixth);
             if (!alert.isBlank()) {
