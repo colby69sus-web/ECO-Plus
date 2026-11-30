@@ -62,11 +62,14 @@ public final class EcoPlusClient implements ClientModInitializer {
                         System.currentTimeMillis() - data.farmingStartedAtEpochMillis);
                 data.farmingSessionActive = false;
                 data.farmingStartedAtEpochMillis = 0;
+                data.minuteTestActive = false;
+                data.minuteTestStartedAtEpochMillis = 0;
                 data.save();
             }
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            FeatureDataStore.get().tickMinuteTest(System.currentTimeMillis());
             while (openAssistantKey.consumeClick()) {
                 if (client.player == null || client.screen instanceof AssistantScreen
                         || client.screen instanceof ChatScreen) continue;
