@@ -67,7 +67,7 @@ public final class FeatureHubScreen extends Screen {
         this.subSection = switch (requestedSection) {
             case "auction", "giveaway", "alerts" -> this.page == Page.STREAMER
                     ? requestedSection : defaultSection;
-            case "rules", "second" -> this.page == Page.CHAT
+            case "rules", "second", "warnings" -> this.page == Page.CHAT
                     ? requestedSection : defaultSection;
             case "tasks", "calculator" -> this.page == Page.EXTRAS
                     ? requestedSection : defaultSection;
@@ -150,14 +150,14 @@ public final class FeatureHubScreen extends Screen {
     private void initSubNavigation() {
         String[] labels = switch (page) {
             case STREAMER -> new String[]{"Auction", "Giveaway", "Alerts"};
-            case CHAT -> new String[]{"Rules", "Second chat"};
+            case CHAT -> new String[]{"Rules", "Second chat", "Warnings"};
             case EXTRAS -> new String[]{"To-do", "Calculator"};
             case FARMING -> new String[]{"Session", "Minute test"};
             default -> new String[0];
         };
         String[] ids = switch (page) {
             case STREAMER -> new String[]{"auction", "giveaway", "alerts"};
-            case CHAT -> new String[]{"rules", "second"};
+            case CHAT -> new String[]{"rules", "second", "warnings"};
             case EXTRAS -> new String[]{"tasks", "calculator"};
             case FARMING -> new String[]{"session", "minute"};
             default -> new String[0];
@@ -293,6 +293,22 @@ public final class FeatureHubScreen extends Screen {
             notice = "Chat & Safety is disabled. Turn the module back on to use these tools.";
             return;
         }
+        if (subSection.equals("warnings")) {
+            boolean enabled = data.isFeatureEnabled("tpa-payment-warnings");
+            addRenderableWidget(Button.builder(Component.literal("Outgoing command warnings: "
+                            + (enabled ? "ON" : "OFF")), b -> {
+                data.setFeatureEnabled("tpa-payment-warnings", !data.isFeatureEnabled("tpa-payment-warnings"));
+                notice = "Outgoing TPA and payment warnings updated.";
+                init();
+            }).bounds(left + 18, bodyTop, Math.min(250, bodyWidth), 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Clear safety alerts"), b -> {
+                data.recentAlerts.removeIf(alert -> alert != null && alert.startsWith("SAFETY:"));
+                save("Safety alerts cleared.");
+                init();
+            }).bounds(left + 18, bodyTop + sy(28), 140, 18).build());
+            return;
+        }
+
         if (subSection.equals("second")) {
             if (!data.isFeatureEnabled("second-chat-panel")) {
                 notice = "Second Chat is disabled. Right-click its tile in the directory to enable it.";
@@ -694,7 +710,22 @@ public final class FeatureHubScreen extends Screen {
                 }
             }
             case CHAT -> {
-                if (subSection.equals("second")) {
+                if (subSection.equals("warnings")) {
+                    boolean enabled = data.isFeatureEnabled("tpa-payment-warnings");
+                    drawLine(graphics, "OUTGOING COMMAND WARNINGS · " + (enabled ? "ON" : "OFF"), y + sy(28));
+                    drawLine(graphics, "Warns when you type recognised TPA or payment commands.", y + sy(46));
+                    drawLine(graphics, "ECO+ never blocks, edits or sends the command.", y + sy(60));
+                    List<String> safetyAlerts = data.recentAlerts.stream()
+                            .filter(alert -> alert != null && alert.startsWith("SAFETY:"))
+                            .limit(6).toList();
+                    drawLine(graphics, "RECENT WARNINGS · " + safetyAlerts.size(), y + sy(84));
+                    if (safetyAlerts.isEmpty()) drawLine(graphics, "No recent safety warnings.", y + sy(102));
+                    for (int i = 0; i < safetyAlerts.size(); i++) {
+                        String line = safetyAlerts.get(i);
+                        if (line.length() > 76) line = line.substring(0, 73) + "...";
+                        drawLine(graphics, line, y + sy(102 + i * 14));
+                    }
+                } else if (subSection.equals("second")) {
                     drawLine(graphics, "SECOND CHAT · " + (data.secondChatEnabled ? "CAPTURING" : "OFF"),
                             y + sy(28));
                     int available = Math.max(0, Math.min(6, (panelHeight - 226) / 13));
