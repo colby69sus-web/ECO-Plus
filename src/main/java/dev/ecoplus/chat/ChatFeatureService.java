@@ -9,16 +9,27 @@ public final class ChatFeatureService {
     public static void onVisibleMessage(String message) {
         if (message == null || message.isBlank()) return;
         FeatureDataStore data = FeatureDataStore.get();
-        if (!data.chatSafetyEnabled || !data.chatFilterEnabled) return;
+        boolean changed = false;
+        if (data.secondChatEnabled) {
+            data.recentChatMessages.add(0, java.time.Instant.now() + " | " + compact(message));
+            while (data.recentChatMessages.size() > 100) {
+                data.recentChatMessages.remove(data.recentChatMessages.size() - 1);
+            }
+            changed = true;
+        }
 
-        ChatFilterEngine engine = new ChatFilterEngine();
-        for (String word : data.blockedWords) {
-            if (word != null && !word.isBlank() && word.length() <= 48) engine.addBlockedWord(word);
+        if (data.chatSafetyEnabled && data.chatFilterEnabled) {
+            ChatFilterEngine engine = new ChatFilterEngine();
+            for (String word : data.blockedWords) {
+                if (word != null && !word.isBlank() && word.length() <= 48) engine.addBlockedWord(word);
+            }
+            ChatFilterEngine.Category category = engine.classify(message);
+            if (category != ChatFilterEngine.Category.NORMAL) {
+                addAlert(data, "CHAT " + category + ": " + compact(message));
+                changed = true;
+            }
         }
-        ChatFilterEngine.Category category = engine.classify(message);
-        if (category != ChatFilterEngine.Category.NORMAL) {
-            addAlert(data, "CHAT " + category + ": " + compact(message));
-        }
+        if (changed) data.save();
     }
 
     public static void onOutgoingCommand(String command) {
@@ -30,6 +41,7 @@ public final class ChatFeatureService {
         if (risk != ChatSafetyGuard.Risk.NONE) {
             addAlert(data, "SAFETY: " + ChatSafetyGuard.explanation(risk)
                     + " Command: " + compact(normalized));
+            data.save();
         }
     }
 
@@ -38,7 +50,6 @@ public final class ChatFeatureService {
         while (data.recentAlerts.size() > 50) {
             data.recentAlerts.remove(data.recentAlerts.size() - 1);
         }
-        data.save();
     }
 
     private static String compact(String text) {
