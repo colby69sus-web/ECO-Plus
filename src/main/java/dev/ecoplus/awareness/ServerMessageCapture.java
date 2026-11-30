@@ -25,6 +25,11 @@ public final class ServerMessageCapture {
             }
         });
 
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) ->
+                ChatFeatureService.shouldAllowMessage(message.getString()));
+        ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, timestamp) ->
+                ChatFeatureService.shouldAllowMessage(message.getString()));
+
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             String text = message.getString();
             EconomyEvidenceStore.recordServerMessage(
