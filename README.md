@@ -1,79 +1,97 @@
 # ECO+
 
-A client-side Minecraft economy companion and game-aware assistant for public ECO servers.
+A client-side Minecraft economy companion and game-aware assistant for Java 1.21.11 with Fabric. ECO+ is designed to work without a server-side plugin. Server-specific functionality is shown with its source and limitations rather than treated as universal.
 
-ECO+ helps players understand markets, compare prices, calculate costs and inspect their own in-game context. It is designed to run on the player's client without requiring a server installation.
+**Current development build:** 0.4.0 (draft PR; not yet a public release). Real Minecraft GUI testing and live-server validation are still required.
 
-Development status: Early development. Minecraft Java 1.21.11 with Fabric is the current build target. Other Minecraft 1.21.x releases require separate compatibility builds and tests.
+## Open the interface
+
+- Press **O** to open the searchable ECO+ module directory.
+- Press **J** to open the AI Assistant.
+- Press **Esc** to close a screen.
+- Both keybinds can be changed in Options → Controls → Key Binds → ECO+.
+
+The module directory follows a search-first, grouped tile layout. Left-click a tile to open it. Right-click a supported tile to enable or disable it; its ON/OFF preference is saved locally. Scroll the directory on shorter screens.
+
+## Economy workspace
+
+The economy workspace is the main feature of ECO+.
+
+- **Price tracker:** save dated price quotes with their item, quantity, shop/source and provenance. Fetch structured DonutSMP Auction House listings with a configured API key.
+- **Profit calculator:** calculate buy cost, sell revenue, fees, profit and margin with exact decimal arithmetic.
+- **Shop comparison:** compare the latest saved quote from each recorded source for an item.
+- **Item database:** search the items for which ECO+ has saved quotes and see the latest quote per item.
+- **Market history:** inspect saved quotes and a price-history chart. A seven-day percentage change is shown only when a quote exists at or before the seven-day comparison point.
+- **Inventory value:** value current inventory using saved prices. Unpriced items are excluded from the total and listed separately.
+- **Quick calculator:** multiply exact decimals and calculate stack/bulk totals (64 items per stack).
+- **Custom economy HUD:** optional, initially disabled read-only overlay for a watched saved price or quote count and verified farming revenue. Position and watched item are configurable.
+
+All prices in the local database are sourced records, not guaranteed live market prices. Manual entries are labelled as user-entered. DonutSMP listings are current asking prices, not proof of completed sales. Market history begins when ECO+ records observations; it is not a backfilled price feed.
+
+### DonutSMP data
+
+The read-only DonutSMP API integration supports Auction House listings, player stats/balance and the money leaderboard. The in-game economy screen can fetch Auction House listings using the user's own `DONUTSMP_API_KEY` Windows environment variable. Create a key in game using the server's `/api` flow and restart Minecraft after setting the environment variable.
+
+The API does not document a `/worth` endpoint. ECO+ therefore observes visible `/worth` output and only recognizes a narrow set of simple single-line item/quantity/price formats. Parsed lines appear as **unverified candidates** in Worth Import. The player must confirm each candidate before it is saved. Server-specific item names are not automatically treated as vanilla Minecraft items.
+
+### Other servers
+
+ECO+ captures client-visible economy messages and recently issued economy commands. Command names and output formats differ between servers. The generic parser is deliberately conservative; unknown formats remain raw observations and are not silently turned into prices. There is no universal source for other servers' shop, spawner or Auction House prices.
+
+## FWM-inspired client tools
+
+ECO+ uses its own UI and implementation, taking inspiration from the searchable tile directory and dedicated tool screens in FWM. Available modules include:
+
+- **Streamer:** manually verified auction tracker, free-entry giveaway roster, local stream-alert composer and manually verified donation ledger. OBS overlays and external donation-provider integrations are not connected.
+- **Chat & Safety:** optional phrase alerts, opt-in local phrase hiding, a second local message history, warnings for sensitive outgoing commands, and a color-code preview/copy helper. It is not a complete moderation or scam-detection system.
+- **Farming:** session timer, manually verified payout/item log, revenue-per-hour, lifetime revenue and a 60-second payout sample. ECO+ does not automate farming, clicking or selling.
+- **Extras:** local to-do list, one-time/daily reminders and exact calculator.
+- **Client quality of life:** local sound-category controls and opt-in low-durability warnings.
+- **World tools:** private local waypoints with coordinate copy.
+
+Some reference-style features remain visibly marked **IN DEVELOPMENT**, **LIMITED** or **SOURCE NEEDED** in the directory: resource-pack/texture studios, totem and armour-trim studios, RTP mapping, a fully separate second-chat overlay and universal spawner-price coverage. Automated selling macros and automatic command hotkeys are not included.
 
 ## Assistant
 
-Press J to open the ECO+ assistant. Press O to open the ECO+ Feature Hub. Press Esc to close either screen. Both keybinds can be changed under Options → Controls → Key Binds → ECO+.
+The assistant provides an in-game chat UI, bounded read-only game context and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in Assistant Settings.
 
-The assistant provides an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in the in-game Settings screen.
+Game context includes player health, hunger, armour, XP, coordinates, dimension, biome, equipment, a bounded inventory summary, nearby entities/blocks and visible container information. Context sharing with remote providers is off by default. Conversation history is saved locally in `config/ecoplus-history.json` and can be cleared from Assistant Settings.
 
-Chat history is saved locally in config/ecoplus-history.json and can be cleared from Assistant Settings. Game context snapshots and API keys are not saved in conversation history.
+API keys are read from environment variables and are not stored in ECO+ config files or logs. Remote Ollama hosts and non-local OpenAI-compatible endpoints require explicit remote-context consent. OpenAI-compatible remote endpoints must use HTTPS; HTTP is accepted only for localhost/loopback.
 
-## Feature Hub (O)\n\nThe Feature Hub provides a compact dark interface with separate Streamer, Chat & Safety, Extras and Farming pages. Feature preferences and records are saved locally in config/ecoplus-features.json.\n\n- Streamer: manually verified auction tracking, free-entry giveaway participant roster and winner selection, plus locally composed test alerts. No external donation/OBS service is connected.\n- Chat & Safety: optional local ad/custom-word alerts for visible messages, plus warnings recorded when payment or teleport commands are sent. Messages are not hidden and commands are never blocked or executed by ECO+.\n- Extras: local task list and exact decimal multiplication calculator. Tasks are local notes; scheduled notifications and command macros are not implemented.\n- Farming: session timer, manually verified payout/item totals and revenue-per-hour calculation. ECO+ does not infer payouts from arbitrary chat or automate selling.\n\nThese tools are client-side and do not require server installation. Server-specific parsing, live OBS/donation integrations and visual screenshot analysis remain separate future work.\n\n## AI and server settings
+## Local data
 
-Open the assistant, then select Settings. Configure:
-- provider: ollama or openai-compatible
-- endpoint and model
-- environment-variable names for AI and DonutSMP API keys (the actual keys are never entered into ECO+ or stored in its config)
-- server profile: auto, generic or donutsmp
-- optional remote game-context sharing
+- Economy quotes and price pings: `config/ecoplus-economy.json`
+- Feature preferences and local records: `config/ecoplus-features.json`
+- Assistant history: `config/ecoplus-history.json`
 
-Default local Ollama configuration uses http://localhost:11434 and qwen2.5:1.5b. For an OpenAI-compatible provider, choose a model supported by the account, set the API key in the configured Windows environment variable, and restart Minecraft.
+These files remain on the client. ECO+ does not upload them automatically.
 
-The typed conversation is sent to the selected AI provider. Game-context sharing with remote providers is off by default. OpenAI-compatible remote endpoints must use HTTPS so API keys are not sent over an unencrypted connection; HTTP is accepted only for localhost/loopback. Any Ollama endpoint outside localhost/loopback is treated as remote and requires opt-in. When remote context sharing is off, only the current question is sent; prior assistant replies are withheld to prevent earlier local game information from being forwarded indirectly.
+## Build and install
 
-## DonutSMP integration
+Requirements: Java 21, Minecraft Java 1.21.11, Fabric Loader 0.20.1 or newer, and Fabric API.
 
-ECO+ supports documented, read-only DonutSMP API endpoints for Auction House listings, player stats/balance and the money leaderboard. Create a key in game with /api, then set it as the Windows environment variable DONUTSMP_API_KEY and restart Minecraft.
-
-Auction House searches retrieve structured listings and calculate per-item prices, cheapest/highest/average and quantity-weighted averages from returned listings. Up to five pages are fetched per query. If the page cap is reached, statistics may be incomplete. The player stats route provides current balance; the money leaderboard route provides /baltop data.
-
-The API does not document a /worth endpoint. To get the base sell price, the player must run /worth <item> normally; ECO+ captures the visible response. It does not execute commands or make transactions.
-
-## Game awareness
-
-The local snapshot currently includes:
-- Player name, health, maximum health, hunger, armor and XP level.
-- Coordinates, dimension and biome.
-- Main hand, offhand and armor equipment.
-- A bounded inventory item summary.
-- Up to 12 nearby entities within 16 blocks.
-- A bounded sample of nearby non-air blocks.
-- The screen title and visible item names/counts plus bounded tooltip/lore lines from an open container menu when the assistant is opened.
-
-Game data is read from the Minecraft client. It is not sent to a remote AI provider unless the user opts in.
-
-## Generic economy awareness
-
-ECO+ captures client-visible chat/game messages and remembers recently issued economy commands such as worth, ah, bal and baltop. It retains a bounded local buffer and extracts numeric candidates from raw server text. Generic servers can use the generic profile.
-
-No automated purchasing, selling, transferring or discarding is implemented.
-
-## Build
-
-Install a Java 21 JDK, then run from the repository root:
+Build from the repository root:
 
 Windows PowerShell:
-    .\gradlew.bat build
+```powershell
+.\gradlew.bat build
+```
 
 macOS / Linux:
-    ./gradlew build
+```bash
+./gradlew build
+```
 
-The first run downloads Gradle 9.8.2 automatically. The mod JAR is produced in build/libs/. CI also uploads the remapped mod JAR as an artifact on successful builds.
+The remapped mod JAR is produced in `build/libs/`. Successful GitHub Actions runs also upload a build artifact. Put the JAR in `%appdata%\.minecraft\mods` with Fabric API installed.
 
-## Compatibility and privacy
+## Compatibility, privacy and boundaries
 
-Minecraft 1.21.11 / Fabric is the current build target. Other Minecraft 1.21.x releases are not claimed as supported until separately built and tested.
-
+- Minecraft 1.21.11 / Fabric / Java 21 is the supported build target. Other 1.21.x versions are not claimed as compatible until built and tested separately.
 - Read-only information gathering is the default.
-- Remote game-context sharing is off by default.
-- API keys are read from environment variables and never logged.
-- All DonutSMP API requests are read-only.
-- No anti-cheat bypasses or restricted-data extraction.
+- No automated purchasing, selling, transferring, item dropping or command execution.
+- No anti-cheat bypass or restricted-data extraction.
+- Price data includes its source and timestamp. Unknown or unverified data is not presented as a fact.
+- Client-only utilities do not require a server plugin.
 
-See docs/AI_ASSISTANT.md and docs/COMPATIBILITY.md.
+See `docs/AI_ASSISTANT.md`, `docs/COMPATIBILITY.md`, `docs/FEATURE_EXPANSION.md` and `docs/ROADMAP.md`.
