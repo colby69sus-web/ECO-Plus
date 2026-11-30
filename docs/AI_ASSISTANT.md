@@ -2,7 +2,7 @@
 
 ## User experience
 
-Press the configurable J keybind to open or close the in-game assistant. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a game-context snapshot.
+Press the configurable J keybind to open the in-game assistant. Press Esc to close it. Pressing J while the assistant or Minecraft chat is active will not steal typed text. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a game-context snapshot.
 
 ## Implemented code
 
@@ -32,7 +32,7 @@ The first launch creates config/ecoplus.json. Fields:
 - allowOnlineGameContext: false by default; only set true when the player intentionally wants to share game/market context with a remote AI provider
 - requestTimeoutSeconds: bounded request timeout
 
-Local Ollama is the default and includes the game snapshot and recent visible server text in requests. For remote providers, game and market context is omitted unless explicit opt-in is enabled. The typed conversation itself is sent to the selected AI provider to receive an answer.
+Local Ollama is the default and includes the game snapshot and recent visible server text in requests. For remote providers, game and market context is omitted unless explicit opt-in is enabled. When that opt-in is off, only the current question is sent; prior assistant replies are withheld so information previously derived from local game context cannot be forwarded indirectly.
 
 ## DonutSMP official API
 

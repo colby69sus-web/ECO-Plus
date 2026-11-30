@@ -8,7 +8,7 @@ Development status: Early development. Minecraft Java 1.21.11 with Fabric is the
 
 ## Assistant
 
-Press J to open the ECO+ assistant. Rebind it under Options → Controls → Key Binds → ECO+ Assistant.
+Press J to open the ECO+ assistant. Press Esc to close it. Rebind J under Options → Controls → Key Binds → ECO+ Assistant.
 
 The assistant provides an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in config/ecoplus.json with an API key supplied through an environment variable.
 
@@ -29,7 +29,7 @@ ECO+ creates config/ecoplus.json after first launch. Default local configuration
 
 To use an OpenAI-compatible provider, set provider to openai-compatible, endpoint to https://api.openai.com/v1, choose a model supported by the API account, set OPENAI_API_KEY and restart Minecraft.
 
-API keys are read from environment variables; ECO+ does not write them into its config or logs. Online providers receive the conversation you type. Game and market context are omitted for remote providers unless allowOnlineGameContext is deliberately set to true.
+API keys are read from environment variables; ECO+ does not write them into its config or logs. When remote game-context sharing is off, only the current question is sent; previous assistant replies are withheld to prevent earlier local game information from being forwarded indirectly. Set allowOnlineGameContext to true only when you explicitly want the remote provider to receive the selected game and market context.
 
 ## DonutSMP integration
 

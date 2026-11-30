@@ -31,6 +31,8 @@ public final class AssistantScreen extends Screen {
     private static final int WARNING = 0xFFFFC779;
     private static final List<ChatMessage> HISTORY = new ArrayList<>();
 
+    private final String providerLabel;
+    private final String privacyLabel;
     private EditBox messageInput;
     private GameContextSnapshot context;
     private boolean waiting;
@@ -51,6 +53,8 @@ public final class AssistantScreen extends Screen {
         this.context = initialContext == null
                 ? GameContextSnapshot.capture(Minecraft.getInstance())
                 : initialContext;
+        this.providerLabel = AssistantService.providerLabel();
+        this.privacyLabel = AssistantService.privacyLabel();
 
         if (HISTORY.isEmpty()) {
             HISTORY.add(new ChatMessage(
@@ -128,7 +132,7 @@ public final class AssistantScreen extends Screen {
         trimHistory();
         messageInput.setValue("");
         waiting = true;
-        status = "Thinking with " + AssistantService.providerLabel();
+        status = "Thinking with " + providerLabel;
 
         List<AIMessage> conversation = HISTORY.stream()
                 .filter(message -> message.user() || message.assistant())
@@ -141,25 +145,26 @@ public final class AssistantScreen extends Screen {
         Minecraft client = this.minecraft;
         AssistantService.ask(text, context, conversation).whenComplete((answer, error) ->
                 client.execute(() -> {
-                    if (client.screen != this) {
-                        return;
-                    }
-
-                    waiting = false;
+                    // Keep the result even if the player closed the screen while
+                    // the provider was working. HISTORY is session-wide.
                     if (error != null) {
                         HISTORY.add(new ChatMessage(
                                 "ECO+ ERROR",
                                 readableError(error),
                                 false
                         ));
-                        status = "Provider unavailable";
                     } else {
                         HISTORY.add(new ChatMessage("ECO+", answer, false, true));
-                        status = "Response received";
                     }
                     trimHistory();
-                    if (messageInput != null) {
-                        this.setInitialFocus(messageInput);
+
+                    // Only update widgets/status when this screen is still active.
+                    if (client.screen == this) {
+                        waiting = false;
+                        status = error == null ? "Response received" : "Provider unavailable";
+                        if (messageInput != null) {
+                            this.setInitialFocus(messageInput);
+                        }
                     }
                 })
         );
@@ -217,7 +222,7 @@ public final class AssistantScreen extends Screen {
                 MUTED
         );
 
-        String provider = AssistantService.providerLabel();
+        String provider = providerLabel;
         graphics.drawString(
                 this.font,
                 provider,
@@ -265,7 +270,7 @@ public final class AssistantScreen extends Screen {
 
             graphics.drawString(
                     this.font,
-                    AssistantService.privacyLabel(),
+                    privacyLabel,
                     sidebarX + 10,
                     sideBottom + 10,
                     MUTED
@@ -276,7 +281,7 @@ public final class AssistantScreen extends Screen {
         graphics.fill(panelX + 16, inputY - 4, panelX + panelWidth - 104, inputY + 32, 0xFF111A24);
         graphics.drawString(
                 this.font,
-                "J opens/closes · Rebind in Options > Controls · No automatic commands or trades",
+                "J opens · Esc closes · Rebind in Options > Controls · No automatic commands or trades",
                 panelX + 18,
                 panelY + panelHeight - 13,
                 MUTED

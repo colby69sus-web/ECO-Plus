@@ -79,44 +79,81 @@ public final class AssistantService {
                         + readableError(error)
                         + ". Do not invent current listings or prices.";
             }).thenCompose(extraMarketContext -> {
-                List<AIMessage> messages = new ArrayList<>();
-                messages.add(new AIMessage("system", SYSTEM_PROMPT));
-
-                List<AIMessage> history = conversation == null ? List.of() : conversation;
-                int start = Math.max(0, history.size() - 12);
-                for (int i = start; i < history.size(); i++) {
-                    AIMessage message = history.get(i);
-                    if (message.role().equals("user") || message.role().equals("assistant")) {
-                        if (i == history.size() - 1 && message.role().equals("user")) {
-                            String content = message.content();
-                            if (includeContext) {
-                                content += finalBaseContext + extraMarketContext;
-                            } else {
-                                content += "\n\nGame and server market context sharing is disabled for this online provider. "
-                                        + "Do not claim to have inspected inventory, world state, or market data. "
-                                        + "The player can enable allowOnlineGameContext in config/ecoplus.json "
-                                        + "only if they choose to share that information.";
-                            }
-                            messages.add(new AIMessage("user", content));
-                        } else {
-                            messages.add(message);
-                        }
-                    }
-                }
-
-                if (messages.size() == 1) {
-                    String content = question;
-                    if (includeContext) {
-                        content += finalBaseContext + extraMarketContext;
-                    }
-                    messages.add(new AIMessage("user", content));
-                }
-
+                String includedContext = includeContext
+                        ? finalBaseContext + extraMarketContext
+                        : "";
+                List<AIMessage> messages = buildProviderMessages(
+                        question,
+                        conversation,
+                        includeContext,
+                        includedContext
+                );
                 return provider.complete(messages);
             });
         } catch (RuntimeException exception) {
             return CompletableFuture.failedFuture(exception);
         }
+    }
+
+    /**
+     * Builds a provider request while enforcing the remote-context privacy rule.
+     * When remote context sharing is off, only the current user question is sent:
+     * previous assistant replies may themselves contain information from an
+     * earlier local session and must not be forwarded indirectly.
+     */
+    static List<AIMessage> buildProviderMessages(
+            String question,
+            List<AIMessage> conversation,
+            boolean includeContext,
+            String includedContext
+    ) {
+        List<AIMessage> messages = new ArrayList<>();
+        messages.add(new AIMessage("system", SYSTEM_PROMPT));
+
+        List<AIMessage> history = conversation == null ? List.of() : conversation;
+        if (!includeContext) {
+            String latestUserMessage = question == null ? "" : question;
+            for (int i = history.size() - 1; i >= 0; i--) {
+                AIMessage message = history.get(i);
+                if ("user".equals(message.role())) {
+                    latestUserMessage = message.content();
+                    break;
+                }
+            }
+
+            messages.add(new AIMessage(
+                    "user",
+                    latestUserMessage
+                            + "\n\nGame and server market context sharing is disabled for this online provider. "
+                            + "Previous conversation history is withheld to prevent accidental sharing of locally "
+                            + "generated game information. Do not claim to have inspected inventory, world state, "
+                            + "or market data."
+            ));
+            return List.copyOf(messages);
+        }
+
+        int start = Math.max(0, history.size() - 12);
+        for (int i = start; i < history.size(); i++) {
+            AIMessage message = history.get(i);
+            if (!"user".equals(message.role()) && !"assistant".equals(message.role())) {
+                continue;
+            }
+
+            if (i == history.size() - 1 && "user".equals(message.role())) {
+                messages.add(new AIMessage("user", message.content() + safe(includedContext)));
+            } else {
+                messages.add(message);
+            }
+        }
+
+        if (messages.size() == 1) {
+            messages.add(new AIMessage("user", safe(question) + safe(includedContext)));
+        }
+        return List.copyOf(messages);
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
 
     private static CompletableFuture<String> fetchDonutMarketEvidence(

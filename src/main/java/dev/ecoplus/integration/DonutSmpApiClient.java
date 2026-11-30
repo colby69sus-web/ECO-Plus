@@ -117,16 +117,18 @@ public final class DonutSmpApiClient {
             return evidence.append("The API returned no leaderboard entries for this page.").toString();
         }
 
-        int rank = 1;
-        for (JsonElement entryElement : result) {
-            if (!entryElement.isJsonObject() || rank > 30) continue;
+        for (int index = 0; index < result.size() && index < 30; index++) {
+            JsonElement entryElement = result.get(index);
+            if (!entryElement.isJsonObject()) {
+                continue;
+            }
+
             JsonObject entry = entryElement.getAsJsonObject();
             String username = stringValue(entry, "username", "Unknown");
             String value = stringValue(entry, "value", "Unavailable");
-            evidence.append(rank).append(". ")
+            evidence.append(index + 1).append(". ")
                     .append(username).append(" — $")
                     .append(value).append("\n");
-            rank++;
         }
         evidence.append("Source: official DonutSMP money leaderboard API.");
         return evidence.toString();
@@ -268,54 +270,73 @@ public final class DonutSmpApiClient {
         JsonArray result = resultElement.getAsJsonArray();
         List<DonutAuctionListing> listings = new ArrayList<>();
         for (JsonElement entryElement : result) {
-            if (!entryElement.isJsonObject()) continue;
-            JsonObject entry = entryElement.getAsJsonObject();
-            if (!entry.has("item") || !entry.get("item").isJsonObject()
-                    || !entry.has("price") || entry.get("price").isJsonNull()) {
+            if (!entryElement.isJsonObject()) {
                 continue;
             }
 
-            JsonObject item = entry.getAsJsonObject("item");
-            String itemId = stringValue(item, "id", "");
-            String displayName = stripFormatting(stringValue(item, "display_name", itemId));
-            long count = numberValue(item, "count", 1L);
-            BigDecimal totalPrice = decimalValue(entry, "price");
-            if (displayName.isBlank() || count <= 0 || totalPrice.signum() < 0) {
-                continue;
-            }
+            try {
+                JsonObject entry = entryElement.getAsJsonObject();
+                if (!entry.has("item") || !entry.get("item").isJsonObject()
+                        || !entry.has("price") || entry.get("price").isJsonNull()) {
+                    continue;
+                }
 
-            String seller = entry.has("seller") && entry.get("seller").isJsonObject()
-                    ? stringValue(entry.getAsJsonObject("seller"), "name", "Unknown")
-                    : "Unknown";
-            long timeLeft = numberValue(entry, "time_left", -1L);
-            List<String> lore = new ArrayList<>();
-            if (item.has("lore") && item.get("lore").isJsonArray()) {
-                for (JsonElement loreLine : item.getAsJsonArray("lore")) {
-                    if (!loreLine.isJsonNull() && lore.size() < 8) {
-                        String line = stripFormatting(loreLine.getAsString()).trim();
-                        if (!line.isBlank()) lore.add(line);
+                JsonObject item = entry.getAsJsonObject("item");
+                if (!item.has("id") || item.get("id").isJsonNull()
+                        || !item.has("count") || item.get("count").isJsonNull()) {
+                    // A missing quantity must not silently become a one-item listing.
+                    continue;
+                }
+
+                String itemId = stringValue(item, "id", "").trim();
+                long count = item.get("count").getAsLong();
+                BigDecimal totalPrice = decimalValue(entry, "price");
+                if (itemId.isBlank() || count <= 0 || totalPrice.signum() < 0) {
+                    continue;
+                }
+
+                String displayName = stripFormatting(stringValue(item, "display_name", itemId)).trim();
+                if (displayName.isBlank()) {
+                    displayName = itemId;
+                }
+
+                String seller = entry.has("seller") && entry.get("seller").isJsonObject()
+                        ? stringValue(entry.getAsJsonObject("seller"), "name", "Unknown")
+                        : "Unknown";
+                long timeLeft = numberValue(entry, "time_left", -1L);
+                List<String> lore = new ArrayList<>();
+                if (item.has("lore") && item.get("lore").isJsonArray()) {
+                    for (JsonElement loreLine : item.getAsJsonArray("lore")) {
+                        if (!loreLine.isJsonNull() && lore.size() < 8) {
+                            String line = stripFormatting(loreLine.getAsString()).trim();
+                            if (!line.isBlank()) {
+                                lore.add(line);
+                            }
+                        }
                     }
                 }
-            }
 
-            String variantData = "";
-            if (item.has("enchants") && !item.get("enchants").isJsonNull()) {
-                variantData += "enchants=" + item.get("enchants");
-            }
-            if (item.has("contents") && !item.get("contents").isJsonNull()) {
-                variantData += " contents=" + item.get("contents");
-            }
+                String variantData = "";
+                if (item.has("enchants") && !item.get("enchants").isJsonNull()) {
+                    variantData += "enchants=" + item.get("enchants");
+                }
+                if (item.has("contents") && !item.get("contents").isJsonNull()) {
+                    variantData += " contents=" + item.get("contents");
+                }
 
-            listings.add(new DonutAuctionListing(
-                    itemId,
-                    displayName,
-                    count,
-                    totalPrice,
-                    seller,
-                    timeLeft,
-                    variantData,
-                    lore
-            ));
+                listings.add(new DonutAuctionListing(
+                        itemId,
+                        displayName,
+                        count,
+                        totalPrice,
+                        seller,
+                        timeLeft,
+                        variantData,
+                        lore
+                ));
+            } catch (RuntimeException malformedListing) {
+                // Ignore malformed entries without discarding valid listings on the page.
+            }
         }
         return List.copyOf(listings);
     }

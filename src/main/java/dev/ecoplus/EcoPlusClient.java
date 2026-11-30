@@ -10,6 +10,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,12 +48,16 @@ public final class EcoPlusClient implements ClientModInitializer {
                     continue;
                 }
 
-                if (client.screen instanceof AssistantScreen) {
-                    client.setScreen(null);
-                } else {
-                    GameContextSnapshot snapshot = GameContextSnapshot.capture(client);
-                    client.setScreen(new AssistantScreen(snapshot));
+                // This is an open key, not a toggle: typing the bound letter
+                // in the assistant must never close it. Avoid stealing input
+                // while the player is typing in Minecraft chat.
+                if (client.screen instanceof AssistantScreen
+                        || client.screen instanceof ChatScreen) {
+                    continue;
                 }
+
+                GameContextSnapshot snapshot = GameContextSnapshot.capture(client);
+                client.setScreen(new AssistantScreen(snapshot));
             }
         });
 
