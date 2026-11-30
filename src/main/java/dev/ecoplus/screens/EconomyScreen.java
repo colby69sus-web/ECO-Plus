@@ -32,7 +32,7 @@ public final class EconomyScreen extends Screen {
     private static final int ACCENT = 0xFF63C7B2;
     private static final int WARN = 0xFFFFC779;
 
-    private enum Page { MARKET, CALCULATOR, INVENTORY, ALERTS }
+    private enum Page { MARKET, CALCULATOR, INVENTORY, ALERTS, COMPARISON }
     private final Screen parent;
     private final String initialSearch;
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
@@ -49,6 +49,8 @@ public final class EconomyScreen extends Screen {
     private boolean showComparison;
     private boolean fetchingMarket;
     private EconomyWorkspace.InventoryResult inventoryResult;
+    private List<EconomyWorkspace.Quote> comparisonQuotes = List.of();
+    private String comparisonSearch = "";
 
     public EconomyScreen(Screen parent) {
         this(parent, "market", "");
@@ -66,6 +68,7 @@ public final class EconomyScreen extends Screen {
             case "calculator" -> Page.CALCULATOR;
             case "inventory" -> Page.INVENTORY;
             case "alerts" -> Page.ALERTS;
+            case "comparison" -> Page.COMPARISON;
             default -> Page.MARKET;
         };
     }
@@ -97,6 +100,7 @@ public final class EconomyScreen extends Screen {
             case CALCULATOR -> initCalculators();
             case INVENTORY -> initInventory();
             case ALERTS -> initAlerts();
+            case COMPARISON -> initComparison();
         }
     }
 
@@ -302,6 +306,31 @@ public final class EconomyScreen extends Screen {
                 .bounds(left + 16, top + sy(86), 190, Math.max(16, sy(22))).build());
     }
 
+    private void initComparison() {
+        addField(0, "Item ID or name (e.g. minecraft:diamond)", 86, panelWidth - 36);
+        if (!initialSearch.isBlank()) fields[0].setValue(initialSearch);
+        addRenderableWidget(Button.builder(Component.literal("Compare saved shops"), b -> loadComparison())
+                .bounds(left + 16, top + sy(116), 158, Math.max(16, sy(22))).build());
+        addRenderableWidget(Button.builder(Component.literal("Clear results"), b -> {
+            comparisonQuotes = List.of();
+            comparisonSearch = "";
+            notice = "Comparison results cleared.";
+        }).bounds(left + 182, top + sy(116), 112, Math.max(16, sy(22))).build());
+    }
+
+    private void loadComparison() {
+        comparisonSearch = value(0);
+        if (comparisonSearch.isBlank()) {
+            notice = "Enter an item ID or name to compare recorded shop prices.";
+            comparisonQuotes = List.of();
+            return;
+        }
+        comparisonQuotes = workspace.compareShops(comparisonSearch);
+        notice = comparisonQuotes.isEmpty()
+                ? "No saved shop quotes found for " + comparisonSearch + "."
+                : "Compared " + comparisonQuotes.size() + " sources using each source's latest quote.";
+    }
+
     private void valueInventory() {
         if (minecraft == null || minecraft.player == null) {
             notice = "Join a world before valuing your inventory.";
@@ -359,6 +388,7 @@ public final class EconomyScreen extends Screen {
             case CALCULATOR -> "Profit, fees, stack and bulk calculations";
             case INVENTORY -> "Inventory value uses recorded prices only";
             case ALERTS -> "Price pings · set a maximum price per item";
+            case COMPARISON -> "Compare the latest saved quote from each source";
         }, left + 16, top + 32, MUTED);
         if (page == Page.MARKET && panelHeight >= 480) {
             graphics.drawString(font, "LATEST ITEM DATABASE MATCHES", left + 16, top + 344, ACCENT);
@@ -449,6 +479,30 @@ public final class EconomyScreen extends Screen {
                         + (alert.triggered() ? " · TRIGGERED at " + alert.triggeredUnitPrice().toPlainString() : " · WAITING");
                 graphics.drawString(font, line, left + 16, top + sy(214 + i * 16),
                         alert.triggered() ? ACCENT : MUTED);
+            }
+        } else if (page == Page.COMPARISON) {
+            graphics.drawString(font, "LATEST PRICE PER SOURCE · LOWEST UNIT PRICE FIRST",
+                    left + 16, top + sy(158), ACCENT);
+            if (comparisonQuotes.isEmpty()) {
+                graphics.drawString(font, "No comparison loaded. Enter an item and select Compare saved shops.",
+                        left + 16, top + sy(182), MUTED);
+            } else {
+                graphics.drawString(font, comparisonQuotes.size() + " source(s) matched for " + comparisonSearch,
+                        left + 16, top + sy(180), MUTED);
+                int visible = Math.max(0, Math.min(14, (panelHeight - sy(230)) / Math.max(12, sy(18))));
+                for (int i = 0; i < Math.min(visible, comparisonQuotes.size()); i++) {
+                    var quote = comparisonQuotes.get(i);
+                    String line = (i + 1) + ". " + quote.shop() + "  ·  "
+                            + quote.unitPrice().toPlainString() + " / item  ·  "
+                            + quote.totalPrice().toPlainString() + " for " + quote.quantity();
+                    graphics.drawString(font, fitText(line, panelWidth - 36),
+                            left + 16, top + sy(202 + i * 18), i == 0 ? ACCENT : MUTED);
+                }
+                if (comparisonQuotes.size() > visible && visible > 0) {
+                    graphics.drawString(font, (comparisonQuotes.size() - visible)
+                            + " more source(s) not shown.", left + 16,
+                            top + sy(202 + visible * 18), MUTED);
+                }
             }
         } else if (page == Page.INVENTORY) {
             graphics.drawString(font, "Unpriced items are excluded, not counted as zero.",
