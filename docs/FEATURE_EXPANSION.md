@@ -1,70 +1,88 @@
-# Feature Expansion — Streamer, Chat, Extras and Farming
+# ECO+ Feature Expansion — Economy, Streamer, Chat, QoL and Farming
 
-The four requested feature groups now have a shared in-game hub, local persistence and initial live client-event integration. Open the hub with **O**. The AI Assistant remains on **J**.
+This document describes the current implementation on the ECO+ 0.4.0 feature branch. The project remains a draft and requires in-game review at multiple resolutions and live-server validation.
 
-## Shared UI and storage
+## Module directory
 
-- `FeatureHubScreen` provides Overview, Streamer, Chat & Safety, Extras and Farming pages.
-- Dark, restrained panel styling, consistent spacing, compact navigation and a direct Assistant shortcut.
-- Each module has an enable/disable preference.
-- `FeatureDataStore` stores preferences and local records in `config/ecoplus-features.json`.
-- The hub does not pause the game.
+- Search-first grouped tile directory opened with **O**.
+- Adaptive one-to-four-column layout, text fitting and mouse-wheel scrolling.
+- Left-click opens a module; right-click saves its ON/OFF state.
+- Disabled tiles cannot be opened. Background chat, reminder, durability and HUD services respect their related feature toggles.
+- Individual module screens are opened from the relevant tiles rather than cramming every control into one long page.
+
+## Economy workspace
+
+Implemented:
+- Persistent dated quotes including item ID, display name, quantity, total price, source/shop and provenance.
+- Latest quote per item and searchable item records derived from saved quotes.
+- Latest-per-shop comparison and a simple chart from recorded market observations.
+- Seven-day percentage change only when a quote at/before the comparison date exists.
+- Exact BigDecimal profit, fee, margin, multiplication and 64-item stack/bulk calculations.
+- Inventory value from saved unit prices, with unknown item types shown separately.
+- Per-item price-ceiling alerts; new saved quotes can trigger local chat notifications.
+- Optional economy HUD for watched price / quote count and verified farming revenue.
+- Read-only DonutSMP Auction House fetch with a configured `DONUTSMP_API_KEY`.
+
+Important limits:
+- DonutSMP Auction House values are asking prices, not completed-sale prices.
+- Market history starts when records are captured; no older history is invented.
+- Generic `/worth` parsing recognizes only strict single-line formats. Candidates remain unverified until individually confirmed.
+- Non-vanilla server items are saved under a server namespace instead of being falsely matched to vanilla inventory items.
+- A universal live data source for every server's shop, spawner, balance and Auction House is not available.
 
 ## Streamer tools
 
 Implemented:
 - Local auction tracker with item, starting bid, manually verified bidder and bid amount.
-- Rejects bids that do not exceed the current bid.
-- Free-entry giveaway roster with unique participants and a winner selection after the roster is closed.
-- Local test-alert composer and bounded recent alert history.
+- Free-entry giveaway roster, unique participant names, close-roster step and local winner draw.
+- Local stream-alert composer and bounded alert history.
+- Donation ledger for manually verified donor/amount/note entries.
 
 Not implemented:
-- OBS browser-source overlay, external donation-provider OAuth/webhooks, live donation ingestion or chat-driven automatic bid parsing.
-- Auction countdown and export/import.
-
-The giveaway has no paid entry, paid chances or payment handling.
+- OBS browser-source overlay, external donation-provider OAuth/webhooks or live donation ingestion.
+- Automated bid parsing from server chat.
+- Paid entries, paid chances or any payment handling for giveaways.
 
 ## Chat and safety
 
 Implemented:
-- Optional client-visible message classification for built-in advertisement phrases and custom local word/phrase rules.
-- Recent local alert history in the hub.
-- Warnings recorded when outgoing payment or teleport commands are sent.
+- Optional classification/alerts for visible messages and player-defined phrases.
+- Opt-in local hiding for custom phrase matches; off by default.
+- Local second-chat message history, enabled separately.
+- Warnings for outgoing payment/teleport commands.
+- Color-code preview and copy helper.
 
-The feature does not hide messages, modify server chat, block commands or execute commands. It cannot identify every scam or impersonation. Custom rules are local heuristics, not a server moderation system.
+Limits:
+- Second chat is a local history screen, not a fully separate live chat overlay.
+- Custom phrase matching is a local heuristic, not a scam detector or moderation engine.
+- Chat lines are never altered on the server; phrase hiding affects only this client.
 
-## Extras
-
-Implemented:
-- Persistent local task list with complete-first and clear controls.
-- Exact decimal multiplication using `BigDecimal`.
-
-Not implemented:
-- Scheduled desktop/game notifications, recurring reminder scheduler, command macros or an inventory calculator screen.
-- The existing calculator engine also supports division and stack totals for future UI integration.
-
-## Farming
+## Farming and extras
 
 Implemented:
-- Start/stop session timer, including clean stop on multiplayer disconnect.
-- Manual entry of verified payout amount and item count.
-- Session revenue, item count, payout count, elapsed time and revenue-per-hour display.
-- Local persistence.
+- Farming session timer; timer stops cleanly on multiplayer disconnect.
+- Manual verified payouts, items sold, payout count, revenue/hour and lifetime revenue.
+- 60-second sample that calculates only from manually verified payout entries.
+- Local task list and exact calculator.
+- One-time and daily local reminders delivered through in-game chat.
 
-Payouts are deliberately manual. Arbitrary server messages are not treated as proof of a sale. Automatic farming, clicking and selling are not implemented.
+No automatic farming, clicking, inventory selling, server command macros or automated command execution is included.
 
-## Verification and remaining work
+## Client quality of life and world tools
 
-- Unit tests cover calculator arithmetic, chat classification/safety, farming calculations, auction bid ordering and giveaway roster uniqueness.
-- GitHub Actions runs the Gradle build and tests on Java 21 and produces a remapped JAR on success.
-- A successful CI build was observed on an intermediate feature-hub revision. The latest UI refinements and disconnect integration still require a fresh successful CI run.
-- Real Minecraft GUI review at multiple resolutions and live server testing are still required.
+Implemented:
+- Per-category local sound controls using Minecraft's sound options.
+- Optional low-durability warnings with a configurable threshold.
+- Local waypoint saving, dimension display and coordinate copying.
 
-## Safety and compatibility
+Remaining/reference-only:
+- Resource-pack texture mixer, totem visual studio and armour-trim planner remain in development.
+- RTP map requires a trustworthy server-specific landing-point source.
+- Other reference features are shown as limited, in development, source needed or not included rather than represented as complete.
 
-- Read-only by default.
-- No automated buying, selling, transferring or item discarding.
-- No automated command execution or gameplay macros.
-- No paid giveaway entries or paid chances.
-- Server-provided text is untrusted; ECO+ only records heuristic alerts.
-- No screenshot transmission or remote sharing is added by this feature expansion.
+## Verification
+
+- GitHub Actions runs Gradle build and unit tests on Java 21 and uploads a remapped JAR on success.
+- Unit coverage exists for core economy math/parser/market analysis/inventory valuation, assistant privacy, chat safety, farming stats, streamer bid ordering and giveaway roster logic.
+- A passing build is required for the current branch revision before packaging.
+- No actual Minecraft GUI render or live-server interaction has been performed by the automated build. The next manual test should cover short-window and standard 1080p layouts, then DonutSMP with a user-generated API key.
