@@ -54,6 +54,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("CHAT & SAFETY", "Ad filtering", "Choose how visible advertisement lines are handled", "IN DEVELOPMENT", ""),
             new Tile("CHAT & SAFETY", "Colour-code editor", "Preview and copy formatted text", "READY", "colour"),
             new Tile("EXTRAS", "To-do list", "Local tasks and progress", "READY", "extras"),
+            new Tile("EXTRAS", "Reminders", "One-time and daily local notifications", "READY", "reminders"),
             new Tile("EXTRAS", "Quick calculator", "Exact decimal calculations", "READY", "calculator"),
             new Tile("EXTRAS", "Command hotkeys", "Not enabled: no automatic command execution", "NOT INCLUDED", ""),
             new Tile("CLIENT QUALITY OF LIFE", "Sound controls", "Separate volume settings per sound category", "IN DEVELOPMENT", ""),
@@ -249,6 +250,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "streamer" -> new FeatureHubScreen(this, "STREAMER");
             case "chat" -> new FeatureHubScreen(this, "CHAT");
             case "colour" -> new ColorCodeScreen(this);
+            case "reminders" -> new ReminderScreen(this);
             case "extras" -> new FeatureHubScreen(this, "EXTRAS");
             case "farming" -> new FeatureHubScreen(this, "FARMING");
             default -> null;
