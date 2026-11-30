@@ -11,7 +11,7 @@ Press the configurable **J** keybind to open or close the in-game assistant. The
 - OpenAI-compatible Chat Completions provider.
 - API keys read from environment variables, not written into ECO+ config.
 - Up to 12 recent user/assistant turns in the current game session.
-- Local game snapshot: player, vitals, inventory/equipment, dimension, biome, coordinates, nearby entities, nearby blocks and open container menu item names/counts.
+- Local game snapshot: player, server address, vitals, inventory/equipment, dimension, biome, coordinates, nearby entities, nearby blocks and open container menu item names/counts plus visible tooltip/lore text.
 - Visible client chat and server game-message capture.
 - Bounded local store of recently issued economy commands and following server text.
 - BigDecimal calculations for bulk totals, averages and profit differences.

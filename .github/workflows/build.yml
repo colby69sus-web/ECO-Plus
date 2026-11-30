@@ -26,3 +26,13 @@ jobs:
 
       - name: Build ECO+
         run: ./gradlew build
+
+      - name: Upload ECO+ mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecoplus-minecraft-1.21.11
+          path: |
+            build/libs/ecoplus-*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 14

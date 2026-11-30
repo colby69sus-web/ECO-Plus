@@ -1,65 +1,64 @@
 # ECO+ Development Roadmap
 
 ## Phase 0 — Foundation
-- [x] Create public repository.
-- [x] Establish project identity and scope.
-- [x] Add initial Fabric client project structure.
-- [ ] Generate and commit the Gradle wrapper.
-- [ ] Run the first local Gradle build.
-- [ ] Launch the client from the development environment.
+- [x] Create public repository and project identity.
+- [x] Add Fabric 1.21.11 client project structure.
+- [x] Add Gradle 9.8.2 wrapper.
+- [x] Run CI build and unit tests on Java 21.
+- [ ] Launch and interactively test the mod in a local Minecraft client.
 
-## Phase 1 — Assistant and UI foundation
-- [x] Add a configurable assistant key mapping (default J).
-- [x] Add the in-game assistant screen and chat input.
-- [x] Add a read-only local player-context preview.
+## Phase 1 — Assistant and UI
+- [x] Add configurable assistant key mapping (default J).
+- [x] Add non-pausing in-game assistant chat screen.
+- [x] Add message input, Send button, Enter-to-submit and session history.
+- [x] Add asynchronous AI requests and provider status/error display.
 - [ ] Add persistent conversation history.
-- [ ] Add navigation and reusable UI components.
-- [ ] Add search and empty/loading/error states.
-- [ ] Add settings and theme configuration.
-- [ ] Review visual quality before expanding the UI.
+- [ ] Add a dedicated in-game provider/settings screen.
+- [ ] Review the GUI in a real Minecraft window at multiple resolutions.
 
-## Phase 2 — Game awareness
-- [x] Establish the first local player-context snapshot.
-- [ ] Add equipped-item and complete inventory summaries.
-- [ ] Add nearby entity and block context with strict scan limits.
-- [ ] Add visible screen/menu context.
-- [ ] Add chat and server-announcement context.
-- [ ] Add explicit context selection and privacy controls.
+## Phase 2 — AI providers and privacy
+- [x] Add local Ollama provider.
+- [x] Add OpenAI-compatible Chat Completions provider.
+- [x] Read remote API keys from environment variables.
+- [x] Keep online game-context sharing disabled by default.
+- [x] Bound conversation context and provider request timeouts.
+- [ ] Add provider cancellation and explicit per-request context controls.
+- [ ] Verify provider behavior against a real local Ollama service and a configured online account.
 
-## Phase 3 — Economy domain
-- [ ] Add exact currency and quantity value objects.
-- [ ] Add buy, sell, bulk and stack calculations.
-- [ ] Add configurable fees and taxes.
-- [ ] Add comprehensive unit tests.
+## Phase 3 — Game awareness
+- [x] Read player identity, health, hunger, armor, XP and coordinates.
+- [x] Read dimension and biome.
+- [x] Read main-hand, offhand and armor equipment.
+- [x] Read a bounded inventory summary.
+- [x] Read bounded nearby entity and block context.
+- [x] Read open container item names/counts and visible tooltip/lore text.
+- [x] Capture visible client chat and game messages.
+- [ ] Add a dedicated privacy/context selection UI.
+- [ ] Validate inventory/menu extraction in a live modded client.
 
-## Phase 4 — Market data and server adapters
-- [ ] Add item catalogue search.
-- [ ] Add manual price observations.
-- [ ] Add server-specific profiles.
-- [ ] Add DonutSMP adapter for verified, client-visible economy responses.
-- [ ] Add generic configurable economy adapters.
-- [ ] Add price comparison, history and validated import/export.
+## Phase 4 — Economy core and adapters
+- [x] Add exact BigDecimal bulk totals, averages and differences.
+- [x] Add unit tests for calculation and numeric-candidate parsing.
+- [x] Add bounded local evidence storage for manually issued economy commands and following visible server text.
+- [x] Add generic and DonutSMP command-family adapters.
+- [x] Add basic DonutSMP profile auto-detection from server address.
+- [ ] Validate actual command availability and response formats on DonutSMP.
+- [ ] Normalize /worth responses into verified item prices.
+- [ ] Parse Auction House listing prices and calculate cheapest/average/highest listings from verified data.
+- [ ] Add server-specific parser fixtures and tests.
+- [ ] Add price history, inventory valuation and configurable transaction fees.
 
-## Phase 5 — AI providers
-- [ ] Define provider interface and request/response models.
-- [ ] Add optional local AI provider.
-- [ ] Add opt-in online provider support.
-- [ ] Add context assembly and prompt-injection-resistant data handling.
-- [ ] Keep AI answers grounded in retrieved game/economy observations.
-- [ ] Add cancellation, timeout, error and offline states.
-
-## Phase 6 — In-game convenience and compatibility
-- [ ] Add configurable HUD widgets.
-- [ ] Add inventory and shop screen helpers where technically and server-rule compatible.
-- [ ] Build a compatibility matrix for Minecraft 1.21.x.
-- [ ] Add version-specific build modules where APIs differ.
-- [ ] Profile startup, memory use and rendering overhead.
+## Phase 5 — Compatibility and optimization
+- [x] Establish Minecraft 1.21.11 / Fabric / Java 21 baseline.
+- [x] Add automated build and test workflow.
+- [ ] Add dedicated builds for other 1.21.x releases.
+- [ ] Profile performance and memory in a live client.
 - [ ] Test with common client mod combinations.
 
-## Phase 7 — Public release
+## Phase 6 — Public release
+- [x] Upload the CI-built mod JAR as a workflow artifact.
 - [ ] Prepare release notes and installation guide.
-- [ ] Publish tested artifacts.
-- [ ] Add issue templates and support documentation.
+- [ ] Publish a tagged release after client and server validation.
 - [ ] Prepare Modrinth project page after release quality checks.
 
-A phase is complete only after its acceptance checks pass. Planned features are not advertised as implemented.
+A task is marked complete only when its acceptance check passes. In particular, DonutSMP price/Auction House integration is not considered complete until tested with real server output.

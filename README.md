@@ -43,7 +43,7 @@ The local snapshot currently includes:
 - A bounded inventory item summary.
 - Up to 12 nearby entities within 16 blocks.
 - A bounded sample of nearby non-air blocks.
-- The screen title and visible item names/counts from an open container menu when the assistant is opened.
+- The screen title and visible item names/counts plus bounded tooltip/lore lines from an open container menu when the assistant is opened.
 
 Game data is read from the Minecraft client. It is not uploaded to online providers unless the user opts in.
 
@@ -76,7 +76,7 @@ Install a Java 21 JDK, then run from the repository root:
 
     ./gradlew build
 
-The first run downloads Gradle 9.8.2 automatically. The mod JAR is produced in build/libs/.
+The first run downloads Gradle 9.8.2 automatically. The mod JAR is produced in build/libs/. CI also uploads the remapped mod JAR as an artifact on successful builds.
 
 ## Compatibility
 

@@ -84,7 +84,7 @@ public final class AssistantScreen extends Screen {
         if (sidebarWidth > 0) {
             sidebarX = panelX + panelWidth - sidebarWidth - 16;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Refresh context"),
+                    Component.literal("Refresh player context"),
                     button -> refreshContext()
             ).bounds(sidebarX + 8, panelY + panelHeight - 78, sidebarWidth - 16, 20).build());
         }
@@ -241,7 +241,7 @@ public final class AssistantScreen extends Screen {
             int sideTop = panelY + 66;
             int sideBottom = panelY + panelHeight - 90;
             graphics.fill(sidebarX, sideTop, sidebarX + sidebarWidth, sideBottom, SURFACE);
-            graphics.drawString(this.font, "LIVE GAME CONTEXT", sidebarX + 10, sideTop + 12, ACCENT);
+            graphics.drawString(this.font, "GAME CONTEXT SNAPSHOT", sidebarX + 10, sideTop + 12, ACCENT);
 
             List<String> lines = context.displayLines();
             int lineY = sideTop + 32;
