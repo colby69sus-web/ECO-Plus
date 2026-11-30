@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "ecoplus",
+  "version": "${version}",
+  "name": "ECO+",
+  "description": "A client-side economy companion for Minecraft ECO servers.",
+  "authors": [
+    "ECO+ Contributors"
+  ],
+  "contact": {
+    "homepage": "https://github.com/colby69sus-web/ECO-Plus",
+    "sources": "https://github.com/colby69sus-web/ECO-Plus/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.ecoplus.EcoPlusClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
