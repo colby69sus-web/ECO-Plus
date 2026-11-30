@@ -150,6 +150,24 @@ public final class EconomyWorkspace {
         return List.copyOf(unique.values());
     }
 
+    /** Latest saved quote per distinct item, sorted newest-first, with optional text filtering. */
+    public synchronized List<Quote> latestQuotes(String itemQuery, int limit) {
+        if (limit < 1 || limit > 100) {
+            throw new IllegalArgumentException("Quote result limit must be between 1 and 100.");
+        }
+        String query = normalizeQuery(itemQuery);
+        Map<String, Quote> latestByItem = new LinkedHashMap<>();
+        for (Quote quote : quotes) {
+            if (query.isBlank()
+                    || quote.itemId().contains(query)
+                    || quote.displayName().toLowerCase(Locale.ROOT).contains(query)) {
+                latestByItem.putIfAbsent(canonicalItemId(quote.itemId()), quote);
+                if (latestByItem.size() >= limit) break;
+            }
+        }
+        return List.copyOf(latestByItem.values());
+    }
+
     /** Latest observed unit price per item, never an assumed zero. */
     public synchronized Optional<Quote> latest(String itemId) {
         String id = canonicalItemId(itemId);
