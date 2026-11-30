@@ -93,7 +93,8 @@ public final class ReminderScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + 3, ACCENT);
         graphics.drawString(font, "ECO+  /  REMINDERS", left + 18, top + 18, TEXT);
         graphics.drawString(font, "Upcoming reminders: " + data.reminders.size(), left + 18, top + 42, ACCENT);
-        for (int i = 0; i < Math.min(10, data.reminders.size()); i++) {
+        int visibleReminders = Math.max(0, Math.min(10, (panelHeight - 224) / 16));
+        for (int i = 0; i < Math.min(visibleReminders, data.reminders.size()); i++) {
             String[] parts = data.reminders.get(i).split("\\|", 3);
             if (parts.length != 3) continue;
             String dueText;
@@ -106,6 +107,10 @@ public final class ReminderScreen extends Screen {
                     + dueText + " · " + parts[2];
             if (text.length() > 84) text = text.substring(0, 81) + "...";
             graphics.drawString(font, text, left + 18, top + 174 + i * 16, MUTED);
+        }
+        if (data.reminders.size() > visibleReminders && visibleReminders > 0) {
+            graphics.drawString(font, (data.reminders.size() - visibleReminders)
+                    + " more reminder(s) not shown.", left + 18, top + panelHeight - 64, MUTED);
         }
         graphics.drawString(font, notice, left + 18, top + panelHeight - 48,
                 notice.startsWith("Enter") || notice.startsWith("Could not") ? WARN : MUTED);
