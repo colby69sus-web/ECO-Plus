@@ -12,7 +12,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -204,18 +206,24 @@ public final class EconomyScreen extends Screen {
                                 ? "unknown API error" : cause.getMessage());
                         return;
                     }
-                    int saved = 0;
+                    List<EconomyWorkspace.Quote> quotes = new ArrayList<>();
                     for (var listing : listings) {
                         try {
-                            workspace.recordQuote(listing.itemId(), listing.displayName(),
-                                    "DonutSMP AH · " + listing.seller(), listing.totalPrice(),
-                                    listing.count(), "DonutSMP official API");
-                            saved++;
+                            quotes.add(new EconomyWorkspace.Quote(
+                                    listing.itemId().toLowerCase(Locale.ROOT),
+                                    listing.displayName(),
+                                    "DonutSMP AH · " + listing.seller(),
+                                    listing.totalPrice(),
+                                    listing.count(),
+                                    "DonutSMP official API",
+                                    Instant.now().toString()
+                            ));
                         } catch (RuntimeException ignored) {
-                            // Skip malformed records; preserve valid rows from the same response.
+                            // Skip malformed rows without discarding valid rows in the response.
                         }
                     }
-                    notice = saved + " live listing quote(s) saved with source and timestamp.";
+                    workspace.recordQuotes(quotes);
+                    notice = quotes.size() + " live listing quote(s) saved with source and timestamp.";
                 }));
     }
 
