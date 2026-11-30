@@ -23,6 +23,7 @@ public final class ReminderScreen extends Screen {
     private EditBox message, delay;
     private boolean daily;
     private int left, top, panelWidth, panelHeight;
+    private int scrollOffset = 0;
     private String notice = "Reminders stay on this device and appear in your in-game chat.";
 
     public ReminderScreen(Screen parent) {
@@ -57,9 +58,24 @@ public final class ReminderScreen extends Screen {
                 .bounds(left + 18, top + 136, 130, 22).build());
         addRenderableWidget(Button.builder(Component.literal("Clear all"), b -> {
             data.reminders.clear();
+            scrollOffset = 0;
             save("All reminders cleared.");
             init();
         }).bounds(left + 158, top + 136, 100, 22).build());
+
+        int visible = visibleReminderCount();
+        int maxScroll = Math.max(0, data.reminders.size() - visible);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
+        for (int row = 0; row < Math.min(visible, data.reminders.size() - scrollOffset); row++) {
+            final int index = scrollOffset + row;
+            addRenderableWidget(Button.builder(Component.literal("Remove"), b -> {
+                if (index >= 0 && index < data.reminders.size()) {
+                    data.reminders.remove(index);
+                    save("Reminder removed.");
+                    init();
+                }
+            }).bounds(left + panelWidth - 82, top + 170 + row * 16, 64, 14).build());
+        }
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> minecraft.setScreen(parent))
                 .bounds(left + panelWidth - 82, top + panelHeight - 28, 64, 20).build());
     }
@@ -93,9 +109,11 @@ public final class ReminderScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + 3, ACCENT);
         graphics.drawString(font, "ECO+  /  REMINDERS", left + 18, top + 18, TEXT);
         graphics.drawString(font, "Upcoming reminders: " + data.reminders.size(), left + 18, top + 42, ACCENT);
-        int visibleReminders = Math.max(0, Math.min(10, (panelHeight - 224) / 16));
-        for (int i = 0; i < Math.min(visibleReminders, data.reminders.size()); i++) {
-            String[] parts = data.reminders.get(i).split("\\|", 3);
+        int visibleReminders = visibleReminderCount();
+        int maxScroll = Math.max(0, data.reminders.size() - visibleReminders);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
+        for (int row = 0; row < Math.min(visibleReminders, data.reminders.size() - scrollOffset); row++) {
+            String[] parts = data.reminders.get(scrollOffset + row).split("\\|", 3);
             if (parts.length != 3) continue;
             String dueText;
             try {
@@ -105,16 +123,34 @@ public final class ReminderScreen extends Screen {
             }
             String text = (parts[1].equalsIgnoreCase("true") ? "Daily · " : "Once · ")
                     + dueText + " · " + parts[2];
-            if (text.length() > 84) text = text.substring(0, 81) + "...";
-            graphics.drawString(font, text, left + 18, top + 174 + i * 16, MUTED);
+            if (text.length() > 54) text = text.substring(0, 51) + "...";
+            graphics.drawString(font, text, left + 18, top + 174 + row * 16, MUTED);
         }
-        if (data.reminders.size() > visibleReminders && visibleReminders > 0) {
-            graphics.drawString(font, (data.reminders.size() - visibleReminders)
-                    + " more reminder(s) not shown.", left + 18, top + panelHeight - 64, MUTED);
+        if (maxScroll > 0) {
+            graphics.drawString(font, "Scroll for more · " + (scrollOffset + 1) + "–"
+                    + Math.min(data.reminders.size(), scrollOffset + visibleReminders)
+                    + " of " + data.reminders.size(), left + 18, top + panelHeight - 64, MUTED);
         }
         graphics.drawString(font, notice, left + 18, top + panelHeight - 48,
                 notice.startsWith("Enter") || notice.startsWith("Could not") ? WARN : MUTED);
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private int visibleReminderCount() {
+        return Math.max(1, Math.min(10, (panelHeight - 224) / 16));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY,
+                                 double horizontalAmount, double verticalAmount) {
+        if (mouseX >= left && mouseX <= left + panelWidth
+                && mouseY >= top + 160 && mouseY <= top + panelHeight - 48) {
+            int maxScroll = Math.max(0, data.reminders.size() - visibleReminderCount());
+            scrollOffset = Math.max(0, Math.min(maxScroll,
+                    scrollOffset - (int) Math.signum(verticalAmount) * 2));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
