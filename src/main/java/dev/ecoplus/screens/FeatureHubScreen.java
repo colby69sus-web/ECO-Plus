@@ -29,7 +29,7 @@ public final class FeatureHubScreen extends Screen {
     private final FeatureDataStore data;
     private Page page = Page.HOME;
     private int left, top, panelWidth, panelHeight, bodyTop, bodyWidth;
-    private EditBox primary, secondary, tertiary, fourth, fifth;
+    private EditBox primary, secondary, tertiary, fourth, fifth, sixth;
     private String notice = "Your settings and records stay on this device.";
 
     public FeatureHubScreen(Screen parent) {
@@ -46,6 +46,7 @@ public final class FeatureHubScreen extends Screen {
         tertiary = null;
         fourth = null;
         fifth = null;
+        sixth = null;
         panelWidth = Math.min(820, Math.max(300, width - 24));
         panelHeight = Math.min(560, Math.max(260, height - 24));
         left = (width - panelWidth) / 2;
@@ -144,12 +145,12 @@ public final class FeatureHubScreen extends Screen {
                 save("Task marked complete.");
                 init();
             }
-        }).bounds(left + 18, bodyTop + 58, 148, 20).build());
+        }).bounds(left + 18, bodyTop + 50, 148, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Clear tasks"), b -> {
             data.tasks.clear();
             save("Task list cleared.");
             init();
-        }).bounds(left + 174, bodyTop + 58, 100, 20).build());
+        }).bounds(left + 174, bodyTop + 50, 100, 20).build());
 
         addInput("Number A", bodyTop + 154, 150);
         addInput("Number B", bodyTop + 190, 150);
@@ -162,7 +163,7 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "Enter two valid decimal numbers to calculate.";
             }
-        }).bounds(left + 18, bodyTop + 226, 100, 20).build());
+        }).bounds(left + 18, bodyTop + 186, 100, 20).build());
     }
 
     private void initChat() {
@@ -174,7 +175,7 @@ public final class FeatureHubScreen extends Screen {
                     init();
                 }).bounds(left + 18, bodyTop + 20, 190, 22).build());
 
-        addInput("Add word or phrase to highlight", bodyTop + 58, bodyWidth - 104);
+        addInput("Add word or phrase to highlight", bodyTop + 50, bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
             String value = value(primary).toLowerCase(Locale.ROOT);
             if (value.length() > 48) {
@@ -187,7 +188,7 @@ public final class FeatureHubScreen extends Screen {
                 primary.setValue("");
                 init();
             }
-        }).bounds(left + panelWidth - 118, bodyTop + 58, 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + 50, 100, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Clear all rules"), b -> {
             data.blockedWords.clear();
@@ -213,8 +214,8 @@ public final class FeatureHubScreen extends Screen {
                     init();
                 }).bounds(left + 18, bodyTop + 18, 190, 22).build());
 
-        addInput("Verified payout amount", bodyTop + 58, (bodyWidth - 120) / 2);
-        addInput("Items sold (whole number)", bodyTop + 94, (bodyWidth - 120) / 2);
+        addInput("Verified payout amount", bodyTop + 50, (bodyWidth - 120) / 2);
+        addInput("Items sold (whole number)", bodyTop + 82, (bodyWidth - 120) / 2);
         secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
 
         addRenderableWidget(Button.builder(Component.literal("Record verified payout"), b -> {
@@ -245,8 +246,8 @@ public final class FeatureHubScreen extends Screen {
 
     private void initStreamer() {
         if (!data.streamerEnabled) return;
-        addInput("Auction item name", bodyTop + 22, (bodyWidth - 120) / 2);
-        addInput("Starting bid / next bid", bodyTop + 58, (bodyWidth - 120) / 2);
+        addInput("Auction item name", bodyTop + 18, (bodyWidth - 120) / 2);
+        addInput("Starting bid / next bid", bodyTop + 50, (bodyWidth - 120) / 2);
         secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
 
         addRenderableWidget(Button.builder(Component.literal("Start auction"), b -> {
@@ -263,10 +264,10 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "Enter an item and a non-negative starting bid. Finish the active auction first.";
             }
-        }).bounds(left + 18, bodyTop + 94, 120, 22).build());
+        }).bounds(left + 18, bodyTop + 82, 120, 22).build());
 
-        addInput("Verified bidder name", bodyTop + 134, (bodyWidth - 120) / 2);
-        addInput("Verified bid amount", bodyTop + 170, (bodyWidth - 120) / 2);
+        addInput("Verified bidder name", bodyTop + 116, (bodyWidth - 120) / 2);
+        addInput("Verified bid amount", bodyTop + 148, (bodyWidth - 120) / 2);
         tertiary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
@@ -282,13 +283,13 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "A bid must be verified, greater than the current bid, and linked to a bidder.";
             }
-        }).bounds(left + 18, bodyTop + 206, 120, 22).build());
+        }).bounds(left + 18, bodyTop + 180, 120, 22).build());
 
         addRenderableWidget(Button.builder(Component.literal("Finish auction"), b -> {
             data.auctionActive = false;
             save("Auction tracker closed.");
             init();
-        }).bounds(left + 150, bodyTop + 206, 130, 22).build());
+        }).bounds(left + 150, bodyTop + 180, 130, 22).build());
 
         addRenderableWidget(Button.builder(Component.literal("Giveaway: " + (data.giveawayOpen ? "OPEN" : "CLOSED")),
                 b -> {
@@ -299,8 +300,8 @@ public final class FeatureHubScreen extends Screen {
                     }
                     save("Free-entry participant roster updated.");
                     init();
-                }).bounds(left + 18, bodyTop + 246, 190, 22).build());
-        addInput("Participant name (free entry)", bodyTop + 282, bodyWidth - 120);
+                }).bounds(left + 18, bodyTop + 216, 190, 22).build());
+        addInput("Participant name (free entry)", bodyTop + 248, bodyWidth - 120);
         addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
             String name = value(fifth);
             if (data.giveawayOpen && !name.isBlank()
@@ -312,7 +313,7 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Open the giveaway and enter a unique participant name.";
             }
-        }).bounds(left + panelWidth - 118, bodyTop + 282, 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + 248, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Pick free-entry winner"), b -> {
             if (!data.giveawayOpen && !data.giveawayParticipants.isEmpty()) {
                 int index = ThreadLocalRandom.current().nextInt(data.giveawayParticipants.size());
@@ -322,7 +323,21 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Close the giveaway and ensure it has at least one participant.";
             }
-        }).bounds(left + 18, bodyTop + 318, 164, 20).build());
+        }).bounds(left + 18, bodyTop + 280, 164, 20).build());
+
+        addInput("Local stream alert message", bodyTop + 312, 250);
+        addRenderableWidget(Button.builder(Component.literal("Create alert"), b -> {
+            String alert = value(sixth);
+            if (!alert.isBlank()) {
+                data.recentAlerts.add(0, "STREAM ALERT: " + alert);
+                while (data.recentAlerts.size() > 50) data.recentAlerts.remove(data.recentAlerts.size() - 1);
+                save("Local stream alert created. No external service was contacted.");
+                sixth.setValue("");
+                init();
+            } else {
+                notice = "Enter a message for the local stream alert.";
+            }
+        }).bounds(left + 280, bodyTop + 312, 110, 20).build());
     }
 
     private void addInput(String hint, int y, int w) {
@@ -335,7 +350,8 @@ public final class FeatureHubScreen extends Screen {
         else if (secondary == null) secondary = box;
         else if (tertiary == null) tertiary = box;
         else if (fourth == null) fourth = box;
-        else fifth = box;
+        else if (fifth == null) fifth = box;
+        else sixth = box;
     }
 
     private String value(EditBox box) {
@@ -426,16 +442,16 @@ public final class FeatureHubScreen extends Screen {
                 drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 260);
             }
             case STREAMER -> {
-                drawLine(graphics, "AUCTION TRACKER", y + 236);
+                drawLine(graphics, "AUCTION TRACKER", y + 210);
                 drawLine(graphics, data.auctionActive
                         ? data.auctionItem + " · current bid " + data.auctionCurrentBid.toPlainString()
                         + " · " + data.auctionHighestBidder
-                        : "No active auction.", y + 258);
-                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 272);
+                        : "No active auction.", y + 230);
+                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 254);
                 drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
-                        + data.giveawayParticipants.size() + " participants", y + 292);
-                drawLine(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), y + 312);
-                drawLine(graphics, "Alerts are local notes; no external donation account is connected.", y + 328);
+                        + data.giveawayParticipants.size() + " participants", y + 272);
+                drawLine(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), y + 290);
+                drawLine(graphics, "Recent local alert: " + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)), y + 308);
             }
             default -> { }
         }
