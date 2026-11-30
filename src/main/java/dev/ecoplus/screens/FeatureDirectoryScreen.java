@@ -36,7 +36,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("TRADING & ECONOMY", "Item database", "Search the items you have price records for", "READY", "economy"),
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
             new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "calculator"),
-            new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "IN DEVELOPMENT", ""),
+            new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "READY", "alerts"),
             new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable balance and market widgets", "IN DEVELOPMENT", ""),
             new Tile("TRADING & ECONOMY", "Spawner prices", "Needs a verified server-specific price feed", "SOURCE NEEDED", ""),
             new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer"),
@@ -232,6 +232,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "economy" -> new EconomyScreen(this);
             case "calculator" -> new EconomyScreen(this, "calculator");
             case "inventory" -> new EconomyScreen(this, "inventory");
+            case "alerts" -> new EconomyScreen(this, "alerts");
             case "streamer" -> new FeatureHubScreen(this, "STREAMER");
             case "chat" -> new FeatureHubScreen(this, "CHAT");
             case "extras" -> new FeatureHubScreen(this, "EXTRAS");
