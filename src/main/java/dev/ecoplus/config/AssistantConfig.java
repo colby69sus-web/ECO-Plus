@@ -16,8 +16,8 @@ import java.nio.file.Path;
  */
 public final class AssistantConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_PATH =
-            FabricLoader.getInstance().getConfigDir().resolve("ecoplus.json");
+    // Resolve Fabric's config directory lazily. This keeps provider/config
+    // logic independently testable without bootstrapping Minecraft or Fabric.
 
     public String provider = "ollama";
     public String endpoint = "http://localhost:11434";
@@ -29,7 +29,8 @@ public final class AssistantConfig {
     public int requestTimeoutSeconds = 90;
 
     public static synchronized AssistantConfig load() {
-        if (!Files.exists(CONFIG_PATH)) {
+        Path configPath = configPath();
+        if (!Files.exists(configPath)) {
             AssistantConfig config = new AssistantConfig();
             config.save();
             return config;
@@ -37,7 +38,7 @@ public final class AssistantConfig {
 
         try {
             AssistantConfig loaded = GSON.fromJson(
-                    Files.readString(CONFIG_PATH),
+                    Files.readString(configPath),
                     AssistantConfig.class
             );
             return loaded == null ? new AssistantConfig() : loaded.sanitized();
@@ -47,12 +48,17 @@ public final class AssistantConfig {
     }
 
     public synchronized void save() {
+        Path configPath = configPath();
         try {
-            Files.createDirectories(CONFIG_PATH.getParent());
-            Files.writeString(CONFIG_PATH, GSON.toJson(sanitized()));
+            Files.createDirectories(configPath.getParent());
+            Files.writeString(configPath, GSON.toJson(sanitized()));
         } catch (IOException exception) {
             throw new IllegalStateException("Could not save ECO+ settings.", exception);
         }
+    }
+
+    private static Path configPath() {
+        return FabricLoader.getInstance().getConfigDir().resolve("ecoplus.json");
     }
 
     public String apiKeyFromEnvironment() {
