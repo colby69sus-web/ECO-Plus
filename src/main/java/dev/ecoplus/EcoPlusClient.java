@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.ecoplus.ai.AssistantService;
 import dev.ecoplus.awareness.GameContextSnapshot;
 import dev.ecoplus.awareness.ServerMessageCapture;
+import dev.ecoplus.chat.ChatFeatureService;
 import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.features.FeatureDataStore;
 import dev.ecoplus.extras.ReminderService;
@@ -60,6 +61,7 @@ public final class EcoPlusClient implements ClientModInitializer {
         );
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ChatFeatureService.flushPendingSave();
             FeatureDataStore data = FeatureDataStore.get();
             boolean changed = false;
             if (data.farmingSessionActive) {
@@ -80,8 +82,10 @@ public final class EcoPlusClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            FeatureDataStore.get().tickMinuteTest(System.currentTimeMillis());
-            ReminderService.tick(client, System.currentTimeMillis());
+            long nowEpochMillis = System.currentTimeMillis();
+            FeatureDataStore.get().tickMinuteTest(nowEpochMillis);
+            ChatFeatureService.tick(nowEpochMillis);
+            ReminderService.tick(client, nowEpochMillis);
             DurabilityWarningService.tick(client);
             while (openAssistantKey.consumeClick()) {
                 if (client.player == null || client.screen instanceof AssistantScreen
