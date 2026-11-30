@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 
 import java.math.BigDecimal;
 import java.util.Locale;
+import java.util.List;
 import java.math.RoundingMode;
 import java.util.concurrent.ThreadLocalRandom;
 
