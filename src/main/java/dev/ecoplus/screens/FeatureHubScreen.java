@@ -171,7 +171,7 @@ public final class FeatureHubScreen extends Screen {
     private void initHome() {
         int gap = 8;
         int cardWidth = (bodyWidth - gap) / 2;
-        int cardHeight = Math.max(54, Math.min(92, (panelHeight - 154) / 2));
+        int cardHeight = Math.max(42, Math.min(92, (panelHeight - 166) / 2));
         addCardButton("STREAMER TOOLS", "Auction tracking, giveaway roster and stream alerts",
                 Page.STREAMER, left + 18, bodyTop, cardWidth, cardHeight);
         addCardButton("CHAT & SAFETY", "Local filters, message review and command warnings",
@@ -495,9 +495,9 @@ public final class FeatureHubScreen extends Screen {
         graphics.drawString(font, pageTitle(), left + 20, top + 78, ACCENT);
 
         if (page == Page.HOME) {
-            int gap = 12;
+            int gap = 8;
             int cardWidth = (bodyWidth - gap) / 2;
-            int cardHeight = Math.max(54, Math.min(92, (panelHeight - 154) / 2));
+            int cardHeight = Math.max(42, Math.min(92, (panelHeight - 166) / 2));
             drawCard(graphics, left + 18, bodyTop, cardWidth, cardHeight, "STREAMER TOOLS",
                     data.streamerEnabled, "Auction log · free-entry roster · alerts");
             drawCard(graphics, left + 18 + cardWidth + gap, bodyTop, cardWidth, cardHeight,
@@ -530,64 +530,91 @@ public final class FeatureHubScreen extends Screen {
         int y = bodyTop + sy(2);
         switch (page) {
             case EXTRAS -> {
-                drawLine(graphics, "TASKS", y);
-                for (int i = 0; i < Math.min(4, data.tasks.size()); i++)
-                    drawLine(graphics, "• " + data.tasks.get(i), y + 116 + i * 14);
-                if (data.tasks.isEmpty()) drawLine(graphics, "No tasks yet. Add one above.", y + 116);
-                drawLine(graphics, "Calculator engine: exact decimal arithmetic is available to ECO+ tools.", y + 88);
+                if (subSection.equals("calculator")) {
+                    drawLine(graphics, "EXACT DECIMAL CALCULATOR", y + sy(56));
+                    drawLine(graphics, "Enter two numbers above and select Multiply.", y + sy(74));
+                    drawLine(graphics, "The result appears in the message line at the bottom.", y + sy(90));
+                } else {
+                    drawLine(graphics, "TASKS · " + data.tasks.size(), y + sy(54));
+                    int count = Math.min(5, data.tasks.size());
+                    if (count == 0) drawLine(graphics, "No tasks yet. Add a task above.", y + sy(72));
+                    for (int i = 0; i < count; i++) {
+                        String task = data.tasks.get(i);
+                        if (task.length() > 68) task = task.substring(0, 65) + "...";
+                        drawLine(graphics, "• " + task, y + sy(72 + i * 13));
+                    }
+                }
             }
             case CHAT -> {
-                drawLine(graphics, "LOCAL CHAT FILTER RULES", y + 126);
-                for (int i = 0; i < Math.min(5, data.blockedWords.size()); i++)
-                    drawLine(graphics, "• " + data.blockedWords.get(i), y + 150 + i * 13);
-                if (data.blockedWords.isEmpty()) drawLine(graphics, "No custom rules configured.", y + 150);
-                drawLine(graphics, "Recent safety alerts", y + 224);
-                for (int i = 0; i < Math.min(4, data.recentAlerts.size()); i++)
-                    drawLine(graphics, data.recentAlerts.get(i), y + 244 + i * 13);
-                drawLine(graphics, "Messages remain visible; rules create local alerts only.", y + 300);
-                drawLine(graphics, "SECOND CHAT · " + (data.secondChatEnabled ? "CAPTURING" : "OFF"),
-                        y + 322);
-                int messageCount = Math.min(6, data.recentChatMessages.size());
-                if (messageCount == 0) drawLine(graphics, "No captured messages yet.", y + 340);
-                for (int i = 0; i < messageCount; i++) {
-                    String line = data.recentChatMessages.get(i);
-                    if (line.length() > 88) line = line.substring(0, 85) + "...";
-                    drawLine(graphics, line, y + 340 + i * 13);
+                if (subSection.equals("second")) {
+                    drawLine(graphics, "SECOND CHAT · " + (data.secondChatEnabled ? "CAPTURING" : "OFF"),
+                            y + sy(28));
+                    int count = Math.min(6, data.recentChatMessages.size());
+                    if (count == 0) drawLine(graphics, "No captured messages yet.", y + sy(46));
+                    for (int i = 0; i < count; i++) {
+                        String line = data.recentChatMessages.get(i);
+                        if (line.length() > 76) line = line.substring(0, 73) + "...";
+                        drawLine(graphics, line, y + sy(46 + i * 12));
+                    }
+                } else {
+                    drawLine(graphics, "LOCAL CHAT RULES · " + data.blockedWords.size(), y + sy(78));
+                    for (int i = 0; i < Math.min(4, data.blockedWords.size()); i++)
+                        drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(94 + i * 12));
+                    if (data.blockedWords.isEmpty())
+                        drawLine(graphics, "No custom rules configured.", y + sy(94));
+                    if (panelHeight >= 340) {
+                        drawLine(graphics, "Latest safety alert: "
+                                + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)),
+                                y + sy(154));
+                    }
                 }
             }
             case FARMING -> {
-                drawLine(graphics, "SESSION TOTALS", y + 174);
-                drawLine(graphics, "Verified revenue: " + data.farmingRevenue.toPlainString(), y + 198);
-                drawLine(graphics, "Items recorded: " + data.farmingItems, y + 212);
-                drawLine(graphics, "Payout events: " + data.farmingPayoutCount, y + 226);
                 long elapsed = data.farmingElapsedMillis + (data.farmingSessionActive
                         ? Math.max(0, System.currentTimeMillis() - data.farmingStartedAtEpochMillis) : 0);
-                String hourly = elapsed < 60000 ? "Collecting data"
-                        : data.farmingRevenue.divide(BigDecimal.valueOf(elapsed / 3600000.0), 2, RoundingMode.HALF_UP).toPlainString();
-                drawLine(graphics, "Session time: " + (elapsed / 60000) + " min · Revenue/hour: " + hourly, y + 242);
-                drawLine(graphics, "Lifetime verified revenue: " + data.farmingLifetimeRevenue.toPlainString(), y + 258);
-                String testState = data.minuteTestActive
-                        ? "RUNNING · " + Math.max(0, 60 - (System.currentTimeMillis()
-                                - data.minuteTestStartedAtEpochMillis) / 1000) + "s remaining"
-                        : data.minuteTestResults.isEmpty() ? "No saved minute tests"
-                                : "Latest: " + data.minuteTestResults.get(0);
-                drawLine(graphics, "60-second test: " + testState, y + 274);
-                drawLine(graphics, "Only manually verified payouts count. No automatic selling or clicking.", y + 290);
+                String hourly = elapsed < 60000 ? "collecting"
+                        : data.farmingRevenue.divide(BigDecimal.valueOf(elapsed / 3600000.0),
+                                2, RoundingMode.HALF_UP).toPlainString();
+                drawLine(graphics, "Verified revenue: " + data.farmingRevenue.toPlainString()
+                        + " · Items: " + data.farmingItems, y + sy(104));
+                drawLine(graphics, "Session: " + (elapsed / 60000) + " min · Per hour: " + hourly
+                        + " · Lifetime: " + data.farmingLifetimeRevenue.toPlainString(), y + sy(118));
+                if (panelHeight >= 340) {
+                    String test = data.minuteTestActive
+                            ? "RUNNING · " + Math.max(0, 60 - (System.currentTimeMillis()
+                                    - data.minuteTestStartedAtEpochMillis) / 1000) + "s left"
+                            : data.minuteTestResults.isEmpty() ? "No minute-test sample yet"
+                                    : data.minuteTestResults.get(0);
+                    drawLine(graphics, "60-second sample: " + test, y + sy(138));
+                }
             }
             case STREAMER -> {
-                if (panelWidth >= 700) {
-                    int side = left + 430;
-                    drawLineAt(graphics, "LIVE LOCAL TRACKERS", side, y + 8);
-                    drawLineAt(graphics, data.auctionActive
-                            ? data.auctionItem + " · bid " + data.auctionCurrentBid.toPlainString()
-                            + " · " + data.auctionHighestBidder
-                            : "No active auction.", side, y + 34);
-                    drawLineAt(graphics, "FREE-ENTRY GIVEAWAY", side, y + 70);
-                    drawLineAt(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
-                            + data.giveawayParticipants.size() + " participants", side, y + 94);
-                    drawLineAt(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), side, y + 118);
-                    drawLineAt(graphics, "Latest local alert:", side, y + 154);
-                    drawLineAt(graphics, data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0), side, y + 174);
+                switch (subSection) {
+                    case "giveaway" -> {
+                        drawLine(graphics, "FREE-ENTRY GIVEAWAY", y + sy(78));
+                        drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
+                                + data.giveawayParticipants.size() + " participants", y + sy(94));
+                        drawLine(graphics, "Winner: "
+                                + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner),
+                                y + sy(110));
+                    }
+                    case "alerts" -> {
+                        drawLine(graphics, "LATEST LOCAL ALERTS", y + sy(48));
+                        for (int i = 0; i < Math.min(5, data.recentAlerts.size()); i++) {
+                            String alert = data.recentAlerts.get(i);
+                            if (alert.length() > 76) alert = alert.substring(0, 73) + "...";
+                            drawLine(graphics, alert, y + sy(66 + i * 13));
+                        }
+                        if (data.recentAlerts.isEmpty())
+                            drawLine(graphics, "No alerts saved yet.", y + sy(66));
+                    }
+                    default -> {
+                        drawLine(graphics, "LIVE AUCTION", y + sy(104));
+                        drawLine(graphics, data.auctionActive
+                                ? data.auctionItem + " · " + data.auctionCurrentBid.toPlainString()
+                                    + " · " + data.auctionHighestBidder
+                                : "No active auction.", y + sy(120));
+                    }
                 }
             }
             default -> { }
