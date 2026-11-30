@@ -152,7 +152,7 @@ public final class FeatureHubScreen extends Screen {
             init();
         }).bounds(left + 174, bodyTop + 50, 100, 20).build());
 
-        addInput("Number A", bodyTop + 154, 150);
+        addInput("Number A", bodyTop + 190, 150);
         addInput("Number B", bodyTop + 190, 150);
         tertiary.setX(left + 18 + 164);
         addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
@@ -313,7 +313,7 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Open the giveaway and enter a unique participant name.";
             }
-        }).bounds(left + panelWidth - 118, bodyTop + 248, 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + 240, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Pick free-entry winner"), b -> {
             if (!data.giveawayOpen && !data.giveawayParticipants.isEmpty()) {
                 int index = ThreadLocalRandom.current().nextInt(data.giveawayParticipants.size());
@@ -337,7 +337,7 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Enter a message for the local stream alert.";
             }
-        }).bounds(left + 280, bodyTop + 312, 110, 20).build());
+        }).bounds(left + 280, bodyTop + 300, 110, 20).build());
     }
 
     private void addInput(String hint, int y, int w) {
@@ -414,7 +414,7 @@ public final class FeatureHubScreen extends Screen {
         switch (page) {
             case EXTRAS -> {
                 drawLine(graphics, "TASKS", y);
-                for (int i = 0; i < Math.min(7, data.tasks.size()); i++)
+                for (int i = 0; i < Math.min(4, data.tasks.size()); i++)
                     drawLine(graphics, "• " + data.tasks.get(i), y + 116 + i * 14);
                 if (data.tasks.isEmpty()) drawLine(graphics, "No tasks yet. Add one above.", y + 116);
                 drawLine(graphics, "Calculator engine: exact decimal arithmetic is available to ECO+ tools.", y + 88);
@@ -442,16 +442,20 @@ public final class FeatureHubScreen extends Screen {
                 drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 260);
             }
             case STREAMER -> {
-                drawLine(graphics, "AUCTION TRACKER", y + 190);
-                drawLine(graphics, data.auctionActive
-                        ? data.auctionItem + " · current bid " + data.auctionCurrentBid.toPlainString()
-                        + " · " + data.auctionHighestBidder
-                        : "No active auction.", y + 210);
-                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 234);
-                drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
-                        + data.giveawayParticipants.size() + " participants", y + 252);
-                drawLine(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), y + 270);
-                drawLine(graphics, "Recent local alert: " + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)), y + 288);
+                if (panelWidth >= 700) {
+                    int side = left + 430;
+                    drawLineAt(graphics, "LIVE LOCAL TRACKERS", side, y + 8);
+                    drawLineAt(graphics, data.auctionActive
+                            ? data.auctionItem + " · bid " + data.auctionCurrentBid.toPlainString()
+                            + " · " + data.auctionHighestBidder
+                            : "No active auction.", side, y + 34);
+                    drawLineAt(graphics, "FREE-ENTRY GIVEAWAY", side, y + 70);
+                    drawLineAt(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
+                            + data.giveawayParticipants.size() + " participants", side, y + 94);
+                    drawLineAt(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), side, y + 118);
+                    drawLineAt(graphics, "Latest local alert:", side, y + 154);
+                    drawLineAt(graphics, data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0), side, y + 174);
+                }
             }
             default -> { }
         }
@@ -459,6 +463,10 @@ public final class FeatureHubScreen extends Screen {
 
     private void drawLine(GuiGraphics graphics, String text, int y) {
         graphics.drawString(font, text, left + 22, y, MUTED);
+    }
+
+    private void drawLineAt(GuiGraphics graphics, String text, int x, int y) {
+        graphics.drawString(font, text, x, y, MUTED);
     }
 
     private String pageTitle() {
