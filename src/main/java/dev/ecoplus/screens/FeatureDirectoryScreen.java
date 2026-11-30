@@ -291,7 +291,6 @@ public final class FeatureDirectoryScreen extends Screen {
             case "donations" -> new DonationLedgerScreen(this);
             case "hud" -> new EconomyHudSettingsScreen(this);
             case "streamer", "streamer-auction" -> new FeatureHubScreen(this, "STREAMER", "auction");
-            case "farming-minute" -> new FeatureHubScreen(this, "FARMING", "minute");
             case "streamer-giveaway" -> new FeatureHubScreen(this, "STREAMER", "giveaway");
             case "streamer-alerts" -> new FeatureHubScreen(this, "STREAMER", "alerts");
             case "chat", "chat-rules" -> new FeatureHubScreen(this, "CHAT", "rules");
