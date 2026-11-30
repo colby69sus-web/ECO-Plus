@@ -113,6 +113,20 @@ public final class FeatureDataStore {
         }
         if (featureToggles == null) featureToggles = new LinkedHashMap<>();
         featureToggles.put(key, enabled);
+        if (!enabled && (key.equals("session-statistics") || key.equals("minute-test"))) {
+            if (key.equals("session-statistics") && farmingSessionActive) {
+                farmingElapsedMillis += Math.max(0,
+                        System.currentTimeMillis() - farmingStartedAtEpochMillis);
+                farmingSessionActive = false;
+                farmingStartedAtEpochMillis = 0;
+            }
+            if (minuteTestActive) {
+                minuteTestActive = false;
+                minuteTestStartedAtEpochMillis = 0;
+                minuteTestAccumulatedMillis = 0;
+                minuteTestLastTickEpochMillis = 0;
+            }
+        }
         save();
     }
 
