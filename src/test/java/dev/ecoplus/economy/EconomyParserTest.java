@@ -4,11 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.math.BigDecimal;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class EconomyParserTest {
     @Test
@@ -49,7 +47,7 @@ class EconomyParserTest {
         assertTrue(EconomyParser.parseSimpleWorthLine("You have: $1,250").isEmpty());
         assertTrue(EconomyParser.parseSimpleWorthLine("Worth: $1,250 for 64 items").isEmpty());
         assertTrue(EconomyParser.parseSimpleWorthLine("Diamond is probably worth around 1000").isEmpty());
-        assertTrue(EconomyParser.parseSimpleWorthLine("Diamond: $1,250\\nEmerald: $500").isEmpty());
+        assertTrue(EconomyParser.parseSimpleWorthLine("Diamond: $1,250\nEmerald: $500").isEmpty());
     }
 
     @Test
