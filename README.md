@@ -2,7 +2,7 @@
 
 A client-side Minecraft economy companion and game-aware assistant for Java 1.21.11 with Fabric. ECO+ is designed to work without a server-side plugin. Server-specific functionality is shown with its source and limitations rather than treated as universal.
 
-**Current development build:** 0.4.0 (draft PR; not yet a public release). Real Minecraft GUI testing and live-server validation are still required.
+**Current development build:** 0.5.0 (draft PR; not yet a public release). Real Minecraft GUI testing and live-server validation are still required.
 
 ## Open the interface
 
