@@ -200,8 +200,11 @@ public final class FeatureDataStore {
             return false;
         }
         if (minuteTestLastTickEpochMillis > 0 && farmingSessionActive) {
-            minuteTestAccumulatedMillis = Math.addExact(minuteTestAccumulatedMillis,
-                    Math.max(0, nowEpochMillis - minuteTestLastTickEpochMillis));
+            long tickDelta = nowEpochMillis - minuteTestLastTickEpochMillis;
+            // Ignore stalls, pauses, and time spent outside the running client loop.
+            if (tickDelta > 0 && tickDelta <= 250) {
+                minuteTestAccumulatedMillis = Math.addExact(minuteTestAccumulatedMillis, tickDelta);
+            }
         }
         minuteTestLastTickEpochMillis = nowEpochMillis;
         if (minuteTestAccumulatedMillis < 60_000L) return false;
@@ -262,7 +265,6 @@ public final class FeatureDataStore {
         while (recentAlerts.size() > 50) recentAlerts.remove(0);
         while (recentChatMessages.size() > 100) recentChatMessages.remove(0);
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
-        while (farmingPayoutEvents.size() > 2000) farmingPayoutEvents.remove(farmingPayoutEvents.size() - 1);
         while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
         while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
         while (waypoints.size() > 100) waypoints.remove(0);
