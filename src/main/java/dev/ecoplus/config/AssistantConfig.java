@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
+import java.net.URI;
+import java.util.Locale;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -64,8 +66,33 @@ public final class AssistantConfig {
         return value == null ? "" : value.trim();
     }
 
+    /**
+     * Only an Ollama endpoint bound to this same machine is treated as local.
+     * Remote Ollama hosts require explicit game-context sharing opt-in.
+     */
     public boolean usesLocalProvider() {
-        return provider == null || provider.equalsIgnoreCase("ollama");
+        if (provider == null || !provider.equalsIgnoreCase("ollama")
+                || endpoint == null || endpoint.isBlank()) {
+            return false;
+        }
+
+        try {
+            String host = URI.create(endpoint.trim()).getHost();
+            if (host == null) {
+                return false;
+            }
+            String normalizedHost = host.toLowerCase(Locale.ROOT);
+            if (normalizedHost.startsWith("[") && normalizedHost.endsWith("]")) {
+                normalizedHost = normalizedHost.substring(1, normalizedHost.length() - 1);
+            }
+
+            return normalizedHost.equals("localhost")
+                    || normalizedHost.equals("127.0.0.1")
+                    || normalizedHost.equals("::1")
+                    || normalizedHost.equals("0:0:0:0:0:0:0:1");
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private AssistantConfig sanitized() {

@@ -32,7 +32,7 @@ The first launch creates config/ecoplus.json. Fields:
 - allowOnlineGameContext: false by default; only set true when the player intentionally wants to share game/market context with a remote AI provider
 - requestTimeoutSeconds: bounded request timeout
 
-Local Ollama is the default and includes the game snapshot and recent visible server text in requests. For remote providers, game and market context is omitted unless explicit opt-in is enabled. When that opt-in is off, only the current question is sent; prior assistant replies are withheld so information previously derived from local game context cannot be forwarded indirectly.
+Local Ollama on localhost/loopback is the default and includes the game snapshot and recent visible server text in requests. Any remote endpoint—including an Ollama server on another machine—omits game and market context unless explicit opt-in is enabled. When that opt-in is off, only the current question is sent; prior assistant replies are withheld so information previously derived from local game context cannot be forwarded indirectly.
 
 ## DonutSMP official API
 
