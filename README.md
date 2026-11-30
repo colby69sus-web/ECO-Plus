@@ -17,14 +17,14 @@ The module directory follows a search-first, grouped tile layout. Left-click a t
 
 The economy workspace is the main feature of ECO+.
 
-- **Price tracker:** save dated price quotes with their item, quantity, shop/source and provenance. Fetch structured DonutSMP Auction House listings with a configured API key.
+- **Price tracker:** save dated price quotes with their item, quantity, shop/source and provenance. Fetch structured DonutSMP Auction House listings with a configured API key. Other servers can use manual records until a real source/adapter is available.
 - **Profit calculator:** calculate buy cost, sell revenue, fees, profit and margin with exact decimal arithmetic.
-- **Shop comparison:** compare the latest saved quote from each recorded source for an item.
+- **Shop comparison:** compare the latest saved quote from each recorded source for an exact item ID or display name; partial names are not mixed into one comparison.
 - **Item database:** search the items for which ECO+ has saved quotes and see the latest quote per item.
 - **Market history:** inspect saved quotes and a price-history chart. A seven-day percentage change is shown only when a quote exists at or before the seven-day comparison point.
-- **Inventory value:** value current inventory using saved prices. Unpriced items are excluded from the total and listed separately.
-- **Quick calculator:** multiply exact decimals and calculate stack/bulk totals (64 items per stack).
-- **Custom economy HUD:** optional, initially disabled read-only overlay for a watched saved price or quote count and verified farming revenue. Position and watched item are configurable.
+- **Inventory value:** value the player's current inventory using saved prices. Unpriced items are excluded from the total and listed separately; Ender Chests and open containers are not included.
+- **Quick calculator:** exact decimal addition, subtraction, multiplication and division. **Stack & bulk calculator** separately totals 64-item stacks plus extra items.
+- **Custom economy HUD:** optional, initially disabled read-only overlay for a watched saved price or quote count and verified farming revenue. Top-left position and watched item are configurable.
 
 All prices in the local database are sourced records, not guaranteed live market prices. Manual entries are labelled as user-entered. DonutSMP listings are current asking prices, not proof of completed sales. Market history begins when ECO+ records observations; it is not a backfilled price feed.
 
@@ -36,7 +36,7 @@ The API does not document a `/worth` endpoint. ECO+ therefore observes visible `
 
 ### Other servers
 
-ECO+ captures client-visible economy messages and recently issued economy commands. Command names and output formats differ between servers. The generic parser is deliberately conservative; unknown formats remain raw observations and are not silently turned into prices. There is no universal source for other servers' shop, spawner or Auction House prices.
+ECO+ captures client-visible economy messages and recently issued economy commands. Command names and output formats differ between servers. The generic parser is deliberately conservative; only visible responses inside a short window after an economy command are captured as economy evidence. Ordinary chat is not retained by the economy evidence collector, and unknown formats are not silently turned into prices. There is no universal source for other servers' shop, spawner or Auction House prices.
 
 ## FWM-inspired client tools
 
