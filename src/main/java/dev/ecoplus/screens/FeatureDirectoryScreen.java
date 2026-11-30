@@ -1,5 +1,6 @@
 package dev.ecoplus.screens;
 
+import dev.ecoplus.features.FeatureDataStore;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -75,6 +76,7 @@ public final class FeatureDirectoryScreen extends Screen {
     private int left, top, panelWidth, panelHeight;
     private int viewportTop, viewportBottom, contentHeight, scrollOffset;
     private int columns, tileWidth;
+    private String notice = "Left-click to open · Right-click a tile to enable or disable it.";
 
     public FeatureDirectoryScreen(Screen parent) {
         super(Component.literal("ECO+"));
@@ -84,13 +86,13 @@ public final class FeatureDirectoryScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        panelWidth = Math.max(260, width - 24);
-        panelHeight = Math.max(220, height - 24);
+        panelWidth = Math.max(160, Math.min(1120, width - 16));
+        panelHeight = Math.max(160, Math.min(720, height - 16));
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
-        columns = panelWidth >= 980 ? 4 : panelWidth >= 690 ? 3 : 2;
+        columns = panelWidth >= 980 ? 4 : panelWidth >= 690 ? 3 : panelWidth >= 480 ? 2 : 1;
         int gap = 8;
-        tileWidth = (panelWidth - 36 - gap * (columns - 1)) / columns;
+        tileWidth = Math.max(112, (panelWidth - 36 - gap * (columns - 1)) / columns);
         viewportTop = top + 98;
         viewportBottom = top + panelHeight - 44;
 
@@ -137,6 +139,7 @@ public final class FeatureDirectoryScreen extends Screen {
         graphics.drawString(font, "ECO+  /  MODULE DIRECTORY", left + 18, top + 16, TEXT);
         graphics.drawString(font, "Economy intelligence and client-side tools", left + 18, top + 33, MUTED);
         graphics.drawString(font, "J  AI", left + panelWidth - 52, top + 16, ACCENT);
+        graphics.drawString(font, "Right-click a tile to toggle it", left + 18, top + 82, MUTED);
         graphics.fill(left + 18, top + 88, left + panelWidth - 18, top + 89, BORDER);
 
         List<Tile> tiles = visibleTiles();
@@ -176,6 +179,11 @@ public final class FeatureDirectoryScreen extends Screen {
                     : tile.status().equals("LIMITED") ? LIMITED : MUTED;
             graphics.drawString(font, tile.status(), x + 10, cardY + 39, statusColor);
             if (tile.destination() != null && !tile.destination().isEmpty()) {
+                boolean enabled = isEnabled(tile);
+                String toggleText = enabled ? "ON" : "OFF";
+                int toggleColor = enabled ? READY : MUTED;
+                graphics.drawString(font, toggleText, x + tileWidth - 10 - font.width(toggleText),
+                        cardY + 39, toggleColor);
                 hitBoxes.add(new HitBox(x, cardY, tileWidth, 52, tile));
             }
             column++;
@@ -188,8 +196,10 @@ public final class FeatureDirectoryScreen extends Screen {
         if (column != 0) y += 62;
         graphics.disableScissor();
 
+        graphics.drawString(font, fit(notice, panelWidth - 36),
+                left + 18, top + panelHeight - 42, MUTED);
         graphics.drawString(font, tiles.size() + " modules · " + TILES.size() + " listed",
-                left + 18, top + panelHeight - 28, MUTED);
+                left + 18, top + panelHeight - 26, MUTED);
         if (maxScroll > 0) {
             int trackHeight = viewportBottom - viewportTop;
             int thumbHeight = Math.max(24, trackHeight * trackHeight / contentHeight);
@@ -208,11 +218,25 @@ public final class FeatureDirectoryScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (event.button() == 0) {
+        if (event.button() == 0 || event.button() == 1) {
             for (HitBox box : hitBoxes) {
                 if (mouseX >= box.x() && mouseX < box.x() + box.width()
                         && mouseY >= box.y() && mouseY < box.y() + box.height()
                         && mouseY >= viewportTop && mouseY < viewportBottom) {
+                    if (event.button() == 1) {
+                        boolean next = !isEnabled(box.tile());
+                        try {
+                            FeatureDataStore.get().setFeatureEnabled(featureKey(box.tile()), next);
+                            notice = box.tile().title() + (next ? " enabled." : " disabled.");
+                        } catch (RuntimeException error) {
+                            notice = "Could not save that feature setting.";
+                        }
+                        return true;
+                    }
+                    if (!isEnabled(box.tile())) {
+                        notice = box.tile().title() + " is disabled. Right-click its tile to enable it.";
+                        return true;
+                    }
                     open(box.tile());
                     return true;
                 }
@@ -241,7 +265,20 @@ public final class FeatureDirectoryScreen extends Screen {
         return shortened + "...";
     }
 
+    private boolean isEnabled(Tile tile) {
+        return FeatureDataStore.get().isFeatureEnabled(featureKey(tile));
+    }
+
+    private String featureKey(Tile tile) {
+        return tile.title().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-|-$", "");
+    }
+
     private void open(Tile tile) {
+        if (!isEnabled(tile)) {
+            notice = tile.title() + " is disabled. Right-click its tile to enable it.";
+            return;
+        }
         Screen next = switch (tile.destination()) {
             case "economy" -> new EconomyScreen(this);
             case "spawners" -> new EconomyScreen(this, "market", "spawner");
