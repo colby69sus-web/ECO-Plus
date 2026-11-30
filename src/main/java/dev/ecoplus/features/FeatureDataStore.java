@@ -195,7 +195,7 @@ public final class FeatureDataStore {
     /** Counts only time while the user's farming session is running. */
     public synchronized boolean tickMinuteTest(long nowEpochMillis) {
         if (!minuteTestActive) return false;
-        if (!isFeatureEnabled("minute-test")) {
+        if (!farmingEnabled || !isFeatureEnabled("minute-test")) {
             cancelMinuteTest();
             return false;
         }
