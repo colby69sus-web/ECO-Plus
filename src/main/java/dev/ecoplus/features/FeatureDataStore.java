@@ -21,6 +21,7 @@ public final class FeatureDataStore {
     public boolean extrasEnabled = true;
     public boolean farmingEnabled = true;
     public boolean chatFilterEnabled = false;
+    public boolean secondChatEnabled = false;
     public boolean farmingSessionActive = false;
     public boolean auctionActive = false;
     public boolean giveawayOpen = false;
@@ -41,6 +42,7 @@ public final class FeatureDataStore {
     public List<String> blockedWords = new ArrayList<>();
     public List<String> giveawayParticipants = new ArrayList<>();
     public List<String> recentAlerts = new ArrayList<>();
+    public List<String> recentChatMessages = new ArrayList<>();
     public List<String> minuteTestResults = new ArrayList<>();
 
     private static Path path() {
@@ -116,6 +118,7 @@ public final class FeatureDataStore {
         if (blockedWords == null) blockedWords = new ArrayList<>();
         if (giveawayParticipants == null) giveawayParticipants = new ArrayList<>();
         if (recentAlerts == null) recentAlerts = new ArrayList<>();
+        if (recentChatMessages == null) recentChatMessages = new ArrayList<>();
         if (minuteTestResults == null) minuteTestResults = new ArrayList<>();
         if (auctionCurrentBid == null) auctionCurrentBid = BigDecimal.ZERO;
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
@@ -128,6 +131,7 @@ public final class FeatureDataStore {
         while (blockedWords.size() > 100) blockedWords.remove(0);
         while (giveawayParticipants.size() > 500) giveawayParticipants.remove(0);
         while (recentAlerts.size() > 50) recentAlerts.remove(0);
+        while (recentChatMessages.size() > 100) recentChatMessages.remove(0);
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
     }
 }
