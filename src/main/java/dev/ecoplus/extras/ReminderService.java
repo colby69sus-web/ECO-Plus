@@ -16,7 +16,7 @@ public final class ReminderService {
     public static void tick(Minecraft client, long nowEpochMillis) {
         if (client == null || client.player == null) return;
         FeatureDataStore data = FeatureDataStore.get();
-        if (data.reminders.isEmpty()) return;
+        if (!data.isFeatureEnabled("reminders") || data.reminders.isEmpty()) return;
 
         List<String> updated = new ArrayList<>();
         boolean changed = false;
