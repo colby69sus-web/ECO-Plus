@@ -9,11 +9,20 @@ import java.util.Locale;
 public final class EconomyEvidenceStore {
     private static final int MAX_OBSERVATIONS = 40;
     private static final int MAX_MESSAGES = 30;
+    private static final int MAX_WORTH_CANDIDATES = 50;
     private static final long COMMAND_WINDOW_SECONDS = 25;
     private static final Deque<EconomyObservation> OBSERVATIONS = new ArrayDeque<>();
     private static final Deque<String> RECENT_MESSAGES = new ArrayDeque<>();
+    private static final Deque<WorthPriceObservation> WORTH_CANDIDATES = new ArrayDeque<>();
     private static String pendingCommand = "";
     private static Instant pendingSince = Instant.EPOCH;
+
+    public record WorthPriceObservation(
+            String command,
+            EconomyParser.PotentialPrice candidate,
+            String rawMessage,
+            Instant receivedAt
+    ) { }
 
     private EconomyEvidenceStore() {
     }
@@ -44,7 +53,19 @@ public final class EconomyEvidenceStore {
                 pendingCommand = "";
                 pendingSince = Instant.EPOCH;
             } else {
-                addObservation(pendingCommand, normalized, Instant.now());
+                Instant now = Instant.now();
+                addObservation(pendingCommand, normalized, now);
+                if (pendingCommand.equals("/worth")
+                        || pendingCommand.toLowerCase(Locale.ROOT).startsWith("/worth ")) {
+                    EconomyParser.parseSimpleWorthLine(normalized).ifPresent(candidate -> {
+                        WORTH_CANDIDATES.addFirst(new WorthPriceObservation(
+                                pendingCommand, candidate, normalized, now
+                        ));
+                        while (WORTH_CANDIDATES.size() > MAX_WORTH_CANDIDATES) {
+                            WORTH_CANDIDATES.removeLast();
+                        }
+                    });
+                }
             }
         }
     }
@@ -63,9 +84,23 @@ public final class EconomyEvidenceStore {
         return List.copyOf(OBSERVATIONS);
     }
 
+    /** Candidates remain unverified until the player explicitly confirms them. */
+    public static synchronized List<WorthPriceObservation> worthCandidates() {
+        return List.copyOf(WORTH_CANDIDATES);
+    }
+
+    public static synchronized void removeWorthCandidate(WorthPriceObservation observation) {
+        WORTH_CANDIDATES.remove(observation);
+    }
+
+    public static synchronized void clearWorthCandidates() {
+        WORTH_CANDIDATES.clear();
+    }
+
     public static synchronized void clear() {
         OBSERVATIONS.clear();
         RECENT_MESSAGES.clear();
+        WORTH_CANDIDATES.clear();
         pendingCommand = "";
         pendingSince = Instant.EPOCH;
     }
@@ -96,6 +131,7 @@ public final class EconomyEvidenceStore {
         for (String message : RECENT_MESSAGES) {
             text.append("- ").append(message).append('\n');
         }
+        text.append("Strictly parsed /worth price rows are still unverified until the player confirms them in the Worth Import screen.\n");
         return text.toString();
     }
 }
