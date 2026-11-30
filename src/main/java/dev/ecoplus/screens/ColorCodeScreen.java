@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.Locale;
 
 /** Local text-format preview and clipboard helper; it never sends a chat command. */
 public final class ColorCodeScreen extends Screen {
@@ -87,10 +86,10 @@ public final class ColorCodeScreen extends Screen {
                 left + 18, top + 38, MUTED);
         graphics.drawString(font, "Selected: " + selected.label() + "  " + selected.code(),
                 left + 18, top + 92, selected.preview());
-        graphics.drawString(font, "Preview: " + selected.code()
-                        + (textInput == null || textInput.getValue().isBlank()
-                        ? "Your text here" : textInput.getValue()) + "&r",
-                left + 18, top + 166, selected.preview());
+        graphics.drawString(font, "Preview:", left + 18, top + 166, MUTED);
+        String previewText = textInput == null || textInput.getValue().isBlank()
+                ? "Your text here" : textInput.getValue();
+        graphics.drawString(font, previewText, left + 72, top + 166, selected.preview());
         graphics.drawString(font, notice, left + 18, top + panelHeight - 48, MUTED);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
