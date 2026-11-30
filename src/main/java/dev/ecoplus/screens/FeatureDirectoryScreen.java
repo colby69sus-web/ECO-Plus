@@ -52,7 +52,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("CHAT & SAFETY", "Phrase alerts", "Highlight words and phrases in visible chat", "READY", "chat"),
             new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat"),
             new Tile("CHAT & SAFETY", "Second chat panel", "Local filtered message history", "LIMITED", "chat"),
-            new Tile("CHAT & SAFETY", "Ad filtering", "Choose how visible advertisement lines are handled", "IN DEVELOPMENT", ""),
+            new Tile("CHAT & SAFETY", "Ad phrase filter", "Hide custom phrases from your local chat view", "LIMITED", "chat"),
             new Tile("CHAT & SAFETY", "Colour-code editor", "Preview and copy formatted text", "READY", "colour"),
             new Tile("EXTRAS", "To-do list", "Local tasks and progress", "READY", "extras"),
             new Tile("EXTRAS", "Reminders", "One-time and daily local notifications", "READY", "reminders"),
