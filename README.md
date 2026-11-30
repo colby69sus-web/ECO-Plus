@@ -8,13 +8,13 @@ Development status: Early development. Minecraft Java 1.21.11 with Fabric is the
 
 ## Assistant
 
-Press J to open the ECO+ assistant. Press Esc to close it. Rebind J under Options → Controls → Key Binds → ECO+ Assistant.
+Press J to open the ECO+ assistant. Press O to open the ECO+ Feature Hub. Press Esc to close either screen. Both keybinds can be changed under Options → Controls → Key Binds → ECO+.
 
 The assistant provides an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in the in-game Settings screen.
 
 Chat history is saved locally in config/ecoplus-history.json and can be cleared from Assistant Settings. Game context snapshots and API keys are not saved in conversation history.
 
-## AI and server settings
+## Feature Hub (O)\n\nThe Feature Hub provides a compact dark interface with separate Streamer, Chat & Safety, Extras and Farming pages. Feature preferences and records are saved locally in config/ecoplus-features.json.\n\n- Streamer: manually verified auction tracking, free-entry giveaway participant roster and winner selection, plus locally composed test alerts. No external donation/OBS service is connected.\n- Chat & Safety: optional local ad/custom-word alerts for visible messages, plus warnings recorded when payment or teleport commands are sent. Messages are not hidden and commands are never blocked or executed by ECO+.\n- Extras: local task list and exact decimal multiplication calculator. Tasks are local notes; scheduled notifications and command macros are not implemented.\n- Farming: session timer, manually verified payout/item totals and revenue-per-hour calculation. ECO+ does not infer payouts from arbitrary chat or automate selling.\n\nThese tools are client-side and do not require server installation. Server-specific parsing, live OBS/donation integrations and visual screenshot analysis remain separate future work.\n\n## AI and server settings
 
 Open the assistant, then select Settings. Configure:
 - provider: ollama or openai-compatible
