@@ -59,14 +59,14 @@ public final class EconomyEvidenceStore {
         addObservation(pendingCommand, normalized, now);
         if (pendingCommand.equals("/worth")
                 || pendingCommand.toLowerCase(Locale.ROOT).startsWith("/worth ")) {
-            WORTH_CANDIDATES.addFirst(new WorthPriceObservation(
-                    pendingCommand,
-                    EconomyParser.parseSimpleWorthLine(normalized).orElse(null),
-                    normalized,
-                    now
-            ));
-            while (WORTH_CANDIDATES.size() > MAX_WORTH_CANDIDATES) WORTH_CANDIDATES.removeLast();
-            WORTH_CANDIDATES.removeIf(candidate -> candidate.candidate() == null);
+            EconomyParser.parseSimpleWorthLine(normalized).ifPresent(candidate -> {
+                WORTH_CANDIDATES.addFirst(new WorthPriceObservation(
+                        pendingCommand, candidate, normalized, now
+                ));
+                while (WORTH_CANDIDATES.size() > MAX_WORTH_CANDIDATES) {
+                    WORTH_CANDIDATES.removeLast();
+                }
+            });
         }
     }
 
