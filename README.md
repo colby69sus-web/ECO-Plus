@@ -10,26 +10,22 @@ Development status: Early development. Minecraft Java 1.21.11 with Fabric is the
 
 Press J to open the ECO+ assistant. Press Esc to close it. Rebind J under Options → Controls → Key Binds → ECO+ Assistant.
 
-The assistant provides an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in config/ecoplus.json with an API key supplied through an environment variable.
+The assistant provides an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in the in-game Settings screen.
 
-## AI provider configuration
+Chat history is saved locally in config/ecoplus-history.json and can be cleared from Assistant Settings. Game context snapshots and API keys are not saved in conversation history.
 
-ECO+ creates config/ecoplus.json after first launch. Default local configuration:
+## AI and server settings
 
-    {
-      "provider": "ollama",
-      "endpoint": "http://localhost:11434",
-      "model": "qwen2.5:1.5b",
-      "apiKeyEnvironmentVariable": "OPENAI_API_KEY",
-      "donutApiKeyEnvironmentVariable": "DONUTSMP_API_KEY",
-      "serverProfile": "auto",
-      "allowOnlineGameContext": false,
-      "requestTimeoutSeconds": 90
-    }
+Open the assistant, then select Settings. Configure:
+- provider: ollama or openai-compatible
+- endpoint and model
+- environment-variable names for AI and DonutSMP API keys (the actual keys are never entered into ECO+ or stored in its config)
+- server profile: auto, generic or donutsmp
+- optional remote game-context sharing
 
-To use an OpenAI-compatible provider, set provider to openai-compatible, endpoint to https://api.openai.com/v1, choose a model supported by the API account, set OPENAI_API_KEY and restart Minecraft.
+Default local Ollama configuration uses http://localhost:11434 and qwen2.5:1.5b. For an OpenAI-compatible provider, choose a model supported by the account, set the API key in the configured Windows environment variable, and restart Minecraft.
 
-API keys are read from environment variables; ECO+ does not write them into its config or logs. When remote game-context sharing is off, only the current question is sent; previous assistant replies are withheld to prevent earlier local game information from being forwarded indirectly. Set allowOnlineGameContext to true only when you explicitly want the remote provider to receive the selected game and market context.
+The typed conversation is sent to the selected AI provider. Game-context sharing with remote providers is off by default. Any Ollama endpoint outside localhost/loopback is treated as remote and requires opt-in. When remote context sharing is off, only the current question is sent; prior assistant replies are withheld to prevent earlier local game information from being forwarded indirectly.
 
 ## DonutSMP integration
 
@@ -50,7 +46,7 @@ The local snapshot currently includes:
 - A bounded sample of nearby non-air blocks.
 - The screen title and visible item names/counts plus bounded tooltip/lore lines from an open container menu when the assistant is opened.
 
-Game data is read from the Minecraft client. It is not sent to an online AI provider unless the user opts in.
+Game data is read from the Minecraft client. It is not sent to a remote AI provider unless the user opts in.
 
 ## Generic economy awareness
 
@@ -75,7 +71,7 @@ The first run downloads Gradle 9.8.2 automatically. The mod JAR is produced in b
 Minecraft 1.21.11 / Fabric is the current build target. Other Minecraft 1.21.x releases are not claimed as supported until separately built and tested.
 
 - Read-only information gathering is the default.
-- Online game-context sharing is off by default.
+- Remote game-context sharing is off by default.
 - API keys are read from environment variables and never logged.
 - All DonutSMP API requests are read-only.
 - No anti-cheat bypasses or restricted-data extraction.

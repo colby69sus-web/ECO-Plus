@@ -3,6 +3,7 @@ package dev.ecoplus.screens;
 import dev.ecoplus.ai.AIMessage;
 import dev.ecoplus.ai.AssistantService;
 import dev.ecoplus.awareness.GameContextSnapshot;
+import dev.ecoplus.storage.AssistantHistoryStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -29,10 +30,10 @@ public final class AssistantScreen extends Screen {
     private static final int TEXT = 0xFFEAF1F8;
     private static final int ACCENT = 0xFF63C7B2;
     private static final int WARNING = 0xFFFFC779;
-    private static final List<ChatMessage> HISTORY = new ArrayList<>();
+    private static final List<ChatMessage> HISTORY = loadHistory();
 
-    private final String providerLabel;
-    private final String privacyLabel;
+    private String providerLabel;
+    private String privacyLabel;
     private EditBox messageInput;
     private GameContextSnapshot context;
     private boolean waiting;
@@ -53,9 +54,6 @@ public final class AssistantScreen extends Screen {
         this.context = initialContext == null
                 ? GameContextSnapshot.capture(Minecraft.getInstance())
                 : initialContext;
-        this.providerLabel = AssistantService.providerLabel();
-        this.privacyLabel = AssistantService.privacyLabel();
-
         if (HISTORY.isEmpty()) {
             HISTORY.add(new ChatMessage(
                     "ECO+",
@@ -64,18 +62,27 @@ public final class AssistantScreen extends Screen {
             ));
             HISTORY.add(new ChatMessage(
                     "PRIVACY",
-                    "Local Ollama requests include game context. Online providers do not receive game context unless you opt in in config/ecoplus.json.",
+                    "Conversation history is stored locally. Remote game context sharing is controlled in ECO+ settings.",
                     false
             ));
+            persistHistory();
         }
     }
 
     @Override
     protected void init() {
+        providerLabel = AssistantService.providerLabel();
+        privacyLabel = AssistantService.privacyLabel();
+
         panelWidth = Math.min(920, Math.max(300, width - 24));
         panelHeight = Math.min(560, Math.max(240, height - 24));
         panelX = (width - panelWidth) / 2;
         panelY = (height - panelHeight) / 2;
+
+        this.addRenderableWidget(Button.builder(
+                Component.literal("Settings"),
+                button -> this.minecraft.setScreen(new AssistantSettingsScreen(this))
+        ).bounds(panelX + panelWidth - 92, panelY + 12, 74, 22).build());
 
         sidebarWidth = panelWidth >= 700 ? 230 : 0;
         chatX = panelX + 18;
@@ -187,10 +194,48 @@ public final class AssistantScreen extends Screen {
         return message;
     }
 
+    private static List<ChatMessage> loadHistory() {
+        return AssistantHistoryStore.load().stream()
+                .map(entry -> new ChatMessage(
+                        entry.sender,
+                        entry.text,
+                        entry.user,
+                        entry.assistant
+                ))
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
+
+    private static void persistHistory() {
+        AssistantHistoryStore.save(HISTORY.stream()
+                .map(message -> new AssistantHistoryStore.Entry(
+                        message.sender(),
+                        message.text(),
+                        message.user(),
+                        message.assistant()
+                ))
+                .toList());
+    }
+
+    public static void clearConversation() {
+        HISTORY.clear();
+        HISTORY.add(new ChatMessage(
+                "ECO+",
+                "Assistant online. Ask about your inventory, surroundings or server economy.",
+                false
+        ));
+        HISTORY.add(new ChatMessage(
+                "PRIVACY",
+                "Conversation history is stored locally. Remote game context sharing is controlled in ECO+ settings.",
+                false
+        ));
+        persistHistory();
+    }
+
     private static void trimHistory() {
         while (HISTORY.size() > 60) {
             HISTORY.remove(0);
         }
+        persistHistory();
     }
 
     @Override
@@ -222,19 +267,12 @@ public final class AssistantScreen extends Screen {
                 MUTED
         );
 
-        String provider = providerLabel;
-        graphics.drawString(
-                this.font,
-                provider,
-                panelX + panelWidth - this.font.width(provider) - 18,
-                panelY + 17,
-                ACCENT
-        );
+        graphics.drawString(this.font, providerLabel, panelX + 18, panelY + 47, ACCENT);
         graphics.drawString(
                 this.font,
                 status,
                 panelX + panelWidth - this.font.width(status) - 18,
-                panelY + 35,
+                panelY + 47,
                 waiting ? WARNING : MUTED
         );
 

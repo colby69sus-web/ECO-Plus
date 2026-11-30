@@ -12,15 +12,17 @@
 - [x] Add non-pausing in-game assistant chat screen.
 - [x] Add message input, Send button, Enter-to-submit and session history.
 - [x] Add asynchronous AI requests and provider status/error display.
-- [ ] Add persistent conversation history.
-- [ ] Add a dedicated in-game provider/settings screen.
+- [x] Add persistent local conversation history and clear control.
+- [x] Add in-game provider/server settings screen.
 - [ ] Review the GUI in a real Minecraft window at multiple resolutions.
 
 ## Phase 2 — AI providers and privacy
 - [x] Add local Ollama provider.
 - [x] Add OpenAI-compatible Chat Completions provider.
 - [x] Read remote AI and DonutSMP API keys from environment variables.
-- [x] Keep online game/market context sharing disabled by default.
+- [x] Keep remote game-context sharing disabled by default.
+- [x] Treat remote Ollama hosts as remote endpoints requiring opt-in.
+- [x] With remote context sharing off, withhold previous assistant replies.
 - [x] Bound conversation context and provider request timeouts.
 - [ ] Add provider cancellation and explicit per-request context controls.
 - [ ] Verify provider behavior against a real local Ollama service and a configured online account.
@@ -33,8 +35,9 @@
 - [x] Read bounded nearby entity and block context.
 - [x] Read open container item names/counts and visible tooltip/lore text.
 - [x] Capture visible client chat and game messages.
-- [ ] Add a dedicated privacy/context selection UI.
+- [ ] Add a dedicated per-request context selection UI.
 - [ ] Validate inventory/menu extraction in a live modded client.
+- [ ] Add optional screenshot understanding with explicit sharing consent.
 
 ## Phase 4 — Economy core and adapters
 - [x] Add exact BigDecimal bulk totals, averages and differences.
@@ -49,7 +52,7 @@
 - [ ] Validate API access with a user-generated key and live DonutSMP response.
 - [ ] Normalize /worth responses into verified item prices.
 - [ ] Add server-specific parser fixtures for /worth and other economy command formats.
-- [ ] Add price history, configurable transaction fees and buy-order integration.
+- [ ] Add price history and configurable transaction fees.
 
 ## Phase 5 — Compatibility and optimization
 - [x] Establish Minecraft 1.21.11 / Fabric / Java 21 baseline.

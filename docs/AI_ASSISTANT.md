@@ -2,15 +2,17 @@
 
 ## User experience
 
-Press the configurable J keybind to open the in-game assistant. Press Esc to close it. Pressing J while the assistant or Minecraft chat is active will not steal typed text. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a game-context snapshot.
+Press the configurable J keybind to open or close the in-game assistant. Press Esc to close it. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a game-context snapshot.
 
 ## Implemented code
 
 - Asynchronous AI calls using Java HttpClient; calls do not block the Minecraft client tick/render thread.
 - Local Ollama chat provider.
 - OpenAI-compatible Chat Completions provider.
+- In-game settings screen for provider, endpoint, model, environment-variable names, server profile and remote context-sharing opt-in.
+- Local-only conversation history saved to config/ecoplus-history.json, with a clear-history control.
 - API keys read from environment variables, not written into ECO+ config.
-- Up to 12 recent user/assistant turns in the current game session.
+- Up to 12 recent user/assistant turns sent to the provider when conversation context sharing is enabled.
 - Local game snapshot: player, server address, vitals, inventory/equipment, dimension, biome, coordinates, nearby entities, nearby blocks and open container item names/counts plus visible tooltip/lore text.
 - Visible client chat and server game-message capture.
 - Bounded local store of recently issued economy commands and following server text.
@@ -19,20 +21,18 @@ Press the configurable J keybind to open the in-game assistant. Press Esc to clo
 - Deterministic BigDecimal calculations for totals, unit prices, listing averages, weighted averages and inventory valuation.
 - No command execution or transaction actions.
 
-## Provider configuration
+## Provider and privacy configuration
 
-The first launch creates config/ecoplus.json. Fields:
-
+Open the assistant and select Settings. Configure:
 - provider: ollama or openai-compatible
-- endpoint: base URL for the selected AI provider
-- model: provider model identifier
-- apiKeyEnvironmentVariable: environment variable name holding the remote AI API key
-- donutApiKeyEnvironmentVariable: environment variable name holding the DonutSMP API key (default DONUTSMP_API_KEY)
+- endpoint and model
+- environment-variable names for AI and DonutSMP API keys (not the actual key contents)
 - serverProfile: auto, generic or donutsmp
-- allowOnlineGameContext: false by default; only set true when the player intentionally wants to share game/market context with a remote AI provider
-- requestTimeoutSeconds: bounded request timeout
+- allowOnlineGameContext: off by default
 
-Local Ollama on localhost/loopback is the default and includes the game snapshot and recent visible server text in requests. Any remote endpoint—including an Ollama server on another machine—omits game and market context unless explicit opt-in is enabled. When that opt-in is off, only the current question is sent; prior assistant replies are withheld so information previously derived from local game context cannot be forwarded indirectly.
+Only an Ollama endpoint resolving to localhost or loopback is treated as local. A remote Ollama host and all OpenAI-compatible providers require explicit game-context opt-in. When remote context sharing is disabled, only the current user question is sent; previous assistant replies are withheld to prevent local game information from being forwarded indirectly.
+
+Conversation messages are stored locally in config/ecoplus-history.json. This file can be cleared in Assistant Settings. Live game-state snapshots are not written to this history file.
 
 ## DonutSMP official API
 
@@ -67,9 +67,8 @@ The data store keeps raw text and candidate numbers. It does not claim that ever
 
 - A live DonutSMP test session and a user-generated API key have not been available during development. API methods are validated against documented schema examples and unit fixtures, not against the user's account.
 - Server command availability and /worth output formats still need validation in game.
-- Auto profile detection checks whether the server address contains "donut"; otherwise the generic profile is used. The profile can be forced manually in config/ecoplus.json.
+- Auto profile detection checks whether the server address contains "donut"; otherwise the generic profile is used. The profile can be forced manually in settings.
 - The five-page cap means very large Auction Houses may not be fully scanned for averages/highest listings.
 - API listings are current asking prices, not completed-sale prices.
 - Screenshot-based visual understanding is not implemented; direct client state is the primary source.
-- Conversation history is session-only and resets when Minecraft restarts.
-- Provider configuration is edited manually in config/ecoplus.json; there is not yet a dedicated settings screen.
+- Persistent history is local to the Minecraft config directory and is not synchronized between computers.
