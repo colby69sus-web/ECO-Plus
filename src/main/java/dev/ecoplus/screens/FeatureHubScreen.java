@@ -92,7 +92,7 @@ public final class FeatureHubScreen extends Screen {
         top = (height - panelHeight) / 2;
         bodyTop = top + switch (page) {
             case HOME -> 88;
-            case FARMING -> 106;
+            case FARMING -> 128;
             default -> 128;
         };
         bodyWidth = panelWidth - 48;
