@@ -37,14 +37,14 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
             new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "calculator"),
             new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "READY", "alerts"),
-            new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable balance and market widgets", "IN DEVELOPMENT", ""),
+            new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable saved-price and farming overlay", "READY", "hud"),
             new Tile("TRADING & ECONOMY", "Spawner prices", "Needs a verified server-specific price feed", "SOURCE NEEDED", ""),
             new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer"),
             new Tile("STREAMER", "Giveaway roster", "Free-entry participant list and local draw", "READY", "streamer"),
             new Tile("STREAMER", "Stream alerts", "Compose and keep local alert messages", "READY", "streamer"),
             new Tile("STREAMER", "Donations ledger", "Track manually verified incoming payments", "READY", "donations"),
             new Tile("FARMING", "Session statistics", "Verified payouts, items and revenue per hour", "LIMITED", "farming"),
-            new Tile("FARMING", "Minute test", "Compare a timed farming sample", "IN DEVELOPMENT", ""),
+            new Tile("FARMING", "Minute test", "Save a 60-second verified payout sample", "READY", "farming"),
             new Tile("FARMING", "Sell macro", "Not included: automated inventory selling", "NOT INCLUDED", ""),
             new Tile("CHAT & SAFETY", "Phrase alerts", "Highlight words and phrases in visible chat", "READY", "chat"),
             new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat"),
@@ -54,12 +54,11 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("EXTRAS", "To-do list", "Local tasks and progress", "READY", "extras"),
             new Tile("EXTRAS", "Quick calculator", "Exact decimal calculations", "READY", "calculator"),
             new Tile("EXTRAS", "Command hotkeys", "Not enabled: no automatic command execution", "NOT INCLUDED", ""),
-            new Tile("PVP VISUALS", "Crosshair studio", "Custom shape, size and colour preview", "IN DEVELOPMENT", ""),
-            new Tile("PVP VISUALS", "Sound controls", "Per-sound volume controls", "IN DEVELOPMENT", ""),
-            new Tile("PVP VISUALS", "Durability warnings", "Local armour and tool reminders", "IN DEVELOPMENT", ""),
-            new Tile("STUDIOS & COSMETICS", "Texture mixer", "Preview resource-pack choices by category", "IN DEVELOPMENT", ""),
-            new Tile("STUDIOS & COSMETICS", "Totem & crystal studio", "Custom visual previews", "IN DEVELOPMENT", ""),
-            new Tile("STUDIOS & COSMETICS", "Armour trim planner", "Plan trim combinations", "IN DEVELOPMENT", ""),
+            new Tile("CLIENT QUALITY OF LIFE", "Sound controls", "Separate volume settings per sound category", "IN DEVELOPMENT", ""),
+            new Tile("CLIENT QUALITY OF LIFE", "Display layout", "HUD position and scale preferences", "LIMITED", "hud"),
+            new Tile("STUDIOS & COSMETICS", "Texture mixer", "Preview non-combat resource-pack categories", "IN DEVELOPMENT", ""),
+            new Tile("STUDIOS & COSMETICS", "Totem studio", "Custom cosmetic preview", "IN DEVELOPMENT", ""),
+            new Tile("STUDIOS & COSMETICS", "Armour trim planner", "Plan defensive armour trim combinations", "IN DEVELOPMENT", ""),
             new Tile("WORLD & WAYPOINTS", "Local waypoints", "Private coordinate bookmarks on this device", "IN DEVELOPMENT", ""),
             new Tile("WORLD & WAYPOINTS", "RTP map", "Needs a trusted, server-specific landing-point source", "SOURCE NEEDED", "")
     );
@@ -234,6 +233,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "inventory" -> new EconomyScreen(this, "inventory");
             case "alerts" -> new EconomyScreen(this, "alerts");
             case "donations" -> new DonationLedgerScreen(this);
+            case "hud" -> new EconomyHudSettingsScreen(this);
             case "streamer" -> new FeatureHubScreen(this, "STREAMER");
             case "chat" -> new FeatureHubScreen(this, "CHAT");
             case "colour" -> new ColorCodeScreen(this);
