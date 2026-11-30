@@ -185,12 +185,16 @@ public final class EconomyWorkspace {
         String query = normalizeQuery(itemIdOrName);
         if (query.isBlank()) return List.of();
         String id = canonicalItemId(query);
+        boolean queryIsId = query.contains(":")
+                || query.matches("[a-z0-9_./-]+");
         Map<String, Quote> latestByShop = new LinkedHashMap<>();
         for (Quote quote : sourceQuotes) {
             if (quote == null) continue;
             boolean sameId = canonicalItemId(quote.itemId()).equals(id);
-            boolean matchingName = quote.displayName().toLowerCase(Locale.ROOT).contains(query);
-            if (sameId || matchingName) {
+            boolean exactDisplayName = !queryIsId
+                    && quote.displayName().equalsIgnoreCase(query)
+                    && !quote.itemId().contains("#v");
+            if (sameId || exactDisplayName) {
                 latestByShop.putIfAbsent(quote.shop().toLowerCase(Locale.ROOT), quote);
             }
         }
