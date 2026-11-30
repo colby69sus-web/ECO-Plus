@@ -43,30 +43,30 @@ public final class EconomyEvidenceStore {
     }
 
     public static synchronized void recordServerMessage(String message, String channel) {
-        if (message == null || message.isBlank()) return;
+        if (message == null || message.isBlank() || pendingCommand.isBlank()) return;
+        Instant now = Instant.now();
+        if (now.minusSeconds(COMMAND_WINDOW_SECONDS).isAfter(pendingSince)) {
+            pendingCommand = "";
+            pendingSince = Instant.EPOCH;
+            return;
+        }
+
+        // Capture only the bounded response window after an economy command.
+        // Ordinary chat and unrelated server messages are never added here.
         String normalized = message.trim();
         RECENT_MESSAGES.addLast("[" + channel + "] " + normalized);
         while (RECENT_MESSAGES.size() > MAX_MESSAGES) RECENT_MESSAGES.removeFirst();
-
-        if (!pendingCommand.isBlank()) {
-            if (Instant.now().minusSeconds(COMMAND_WINDOW_SECONDS).isAfter(pendingSince)) {
-                pendingCommand = "";
-                pendingSince = Instant.EPOCH;
-            } else {
-                Instant now = Instant.now();
-                addObservation(pendingCommand, normalized, now);
-                if (pendingCommand.equals("/worth")
-                        || pendingCommand.toLowerCase(Locale.ROOT).startsWith("/worth ")) {
-                    EconomyParser.parseSimpleWorthLine(normalized).ifPresent(candidate -> {
-                        WORTH_CANDIDATES.addFirst(new WorthPriceObservation(
-                                pendingCommand, candidate, normalized, now
-                        ));
-                        while (WORTH_CANDIDATES.size() > MAX_WORTH_CANDIDATES) {
-                            WORTH_CANDIDATES.removeLast();
-                        }
-                    });
-                }
-            }
+        addObservation(pendingCommand, normalized, now);
+        if (pendingCommand.equals("/worth")
+                || pendingCommand.toLowerCase(Locale.ROOT).startsWith("/worth ")) {
+            WORTH_CANDIDATES.addFirst(new WorthPriceObservation(
+                    pendingCommand,
+                    EconomyParser.parseSimpleWorthLine(normalized).orElse(null),
+                    normalized,
+                    now
+            ));
+            while (WORTH_CANDIDATES.size() > MAX_WORTH_CANDIDATES) WORTH_CANDIDATES.removeLast();
+            WORTH_CANDIDATES.removeIf(candidate -> candidate.candidate() == null);
         }
     }
 
