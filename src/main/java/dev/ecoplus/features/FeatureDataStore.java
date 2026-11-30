@@ -24,6 +24,9 @@ public final class FeatureDataStore {
     public boolean farmingSessionActive = false;
     public boolean auctionActive = false;
     public boolean giveawayOpen = false;
+    public boolean minuteTestActive = false;
+    public long minuteTestStartedAtEpochMillis = 0;
+    public BigDecimal minuteTestStartingRevenue = BigDecimal.ZERO;
     public String giveawayWinner = "";
     public long farmingStartedAtEpochMillis = 0;
     public long farmingElapsedMillis = 0;
@@ -31,12 +34,14 @@ public final class FeatureDataStore {
     public BigDecimal auctionCurrentBid = BigDecimal.ZERO;
     public String auctionHighestBidder = "";
     public BigDecimal farmingRevenue = BigDecimal.ZERO;
+    public BigDecimal farmingLifetimeRevenue = BigDecimal.ZERO;
     public long farmingItems = 0;
     public long farmingPayoutCount = 0;
     public List<String> tasks = new ArrayList<>();
     public List<String> blockedWords = new ArrayList<>();
     public List<String> giveawayParticipants = new ArrayList<>();
     public List<String> recentAlerts = new ArrayList<>();
+    public List<String> minuteTestResults = new ArrayList<>();
 
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("ecoplus-features.json");
@@ -72,13 +77,50 @@ public final class FeatureDataStore {
         }
     }
 
+    public synchronized void toggleMinuteTest(long nowEpochMillis) {
+        if (minuteTestActive) {
+            minuteTestActive = false;
+            minuteTestStartedAtEpochMillis = 0;
+        } else {
+            minuteTestActive = true;
+            minuteTestStartedAtEpochMillis = nowEpochMillis;
+            minuteTestStartingRevenue = farmingRevenue == null ? BigDecimal.ZERO : farmingRevenue;
+        }
+        save();
+    }
+
+    public synchronized boolean tickMinuteTest(long nowEpochMillis) {
+        if (!minuteTestActive || nowEpochMillis - minuteTestStartedAtEpochMillis < 60_000L) {
+            return false;
+        }
+        BigDecimal start = minuteTestStartingRevenue == null ? BigDecimal.ZERO : minuteTestStartingRevenue;
+        BigDecimal earned = farmingRevenue.subtract(start);
+        if (earned.signum() < 0) earned = BigDecimal.ZERO;
+        minuteTestResults.add(0, java.time.Instant.ofEpochMilli(nowEpochMillis)
+                + " | 60s verified payout: " + earned.toPlainString());
+        while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
+        minuteTestActive = false;
+        minuteTestStartedAtEpochMillis = 0;
+        save();
+        return true;
+    }
+
+    public synchronized void cancelMinuteTest() {
+        minuteTestActive = false;
+        minuteTestStartedAtEpochMillis = 0;
+        save();
+    }
+
     private void normalize() {
         if (tasks == null) tasks = new ArrayList<>();
         if (blockedWords == null) blockedWords = new ArrayList<>();
         if (giveawayParticipants == null) giveawayParticipants = new ArrayList<>();
         if (recentAlerts == null) recentAlerts = new ArrayList<>();
+        if (minuteTestResults == null) minuteTestResults = new ArrayList<>();
         if (auctionCurrentBid == null) auctionCurrentBid = BigDecimal.ZERO;
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
+        if (farmingLifetimeRevenue == null) farmingLifetimeRevenue = BigDecimal.ZERO;
+        if (minuteTestStartingRevenue == null) minuteTestStartingRevenue = BigDecimal.ZERO;
         if (auctionItem == null) auctionItem = "";
         if (auctionHighestBidder == null) auctionHighestBidder = "";
         if (giveawayWinner == null) giveawayWinner = "";
@@ -86,5 +128,6 @@ public final class FeatureDataStore {
         while (blockedWords.size() > 100) blockedWords.remove(0);
         while (giveawayParticipants.size() > 500) giveawayParticipants.remove(0);
         while (recentAlerts.size() > 50) recentAlerts.remove(0);
+        while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
     }
 }
