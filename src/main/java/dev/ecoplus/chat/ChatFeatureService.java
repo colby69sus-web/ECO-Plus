@@ -13,7 +13,8 @@ public final class ChatFeatureService {
     public static boolean shouldAllowMessage(String message) {
         if (message == null || message.isBlank()) return true;
         FeatureDataStore data = FeatureDataStore.get();
-        if (!data.chatSafetyEnabled || !data.chatHideMatchesEnabled) return true;
+        if (!data.chatSafetyEnabled || !data.chatHideMatchesEnabled
+                || !data.isFeatureEnabled("ad-phrase-filter")) return true;
 
         String normalized = message.toLowerCase(java.util.Locale.ROOT);
         for (String phrase : data.blockedWords) {
@@ -31,7 +32,7 @@ public final class ChatFeatureService {
         if (message == null || message.isBlank()) return;
         FeatureDataStore data = FeatureDataStore.get();
         boolean changed = false;
-        if (data.secondChatEnabled) {
+        if (data.secondChatEnabled && data.isFeatureEnabled("second-chat-panel")) {
             data.recentChatMessages.add(0, java.time.Instant.now() + " | " + compact(message));
             while (data.recentChatMessages.size() > 100) {
                 data.recentChatMessages.remove(data.recentChatMessages.size() - 1);
@@ -39,7 +40,8 @@ public final class ChatFeatureService {
             changed = true;
         }
 
-        if (data.chatSafetyEnabled && data.chatFilterEnabled) {
+        if (data.chatSafetyEnabled && data.chatFilterEnabled
+                && data.isFeatureEnabled("phrase-alerts")) {
             ChatFilterEngine engine = new ChatFilterEngine();
             for (String word : data.blockedWords) {
                 if (word != null && !word.isBlank() && word.length() <= 48) engine.addBlockedWord(word);
@@ -56,7 +58,7 @@ public final class ChatFeatureService {
     public static void onOutgoingCommand(String command) {
         if (command == null || command.isBlank()) return;
         FeatureDataStore data = FeatureDataStore.get();
-        if (!data.chatSafetyEnabled) return;
+        if (!data.chatSafetyEnabled || !data.isFeatureEnabled("tpa-payment-warnings")) return;
         String normalized = command.startsWith("/") ? command : "/" + command;
         ChatSafetyGuard.Risk risk = ChatSafetyGuard.inspectCommand(normalized);
         if (risk != ChatSafetyGuard.Risk.NONE) {
