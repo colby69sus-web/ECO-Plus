@@ -58,7 +58,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("EXTRAS", "Reminders", "One-time and daily local notifications", "READY", "reminders"),
             new Tile("EXTRAS", "Quick calculator", "Exact decimal calculations", "READY", "calculator"),
             new Tile("EXTRAS", "Command hotkeys", "Not enabled: no automatic command execution", "NOT INCLUDED", ""),
-            new Tile("CLIENT QUALITY OF LIFE", "Sound controls", "Separate volume settings per sound category", "IN DEVELOPMENT", ""),
+            new Tile("CLIENT QUALITY OF LIFE", "Sound controls", "Adjust Minecraft sound categories separately", "READY", "sound"),
             new Tile("CLIENT QUALITY OF LIFE", "Display layout", "HUD position and scale preferences", "LIMITED", "hud"),
             new Tile("STUDIOS & COSMETICS", "Texture mixer", "Preview non-combat resource-pack categories", "IN DEVELOPMENT", ""),
             new Tile("STUDIOS & COSMETICS", "Totem studio", "Custom cosmetic preview", "IN DEVELOPMENT", ""),
@@ -245,6 +245,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "economy" -> new EconomyScreen(this);
             case "spawners" -> new EconomyScreen(this, "market", "spawner");
             case "worth" -> new WorthImportScreen(this);
+            case "sound" -> new SoundControlsScreen(this);
             case "calculator" -> new EconomyScreen(this, "calculator");
             case "inventory" -> new EconomyScreen(this, "inventory");
             case "alerts" -> new EconomyScreen(this, "alerts");
