@@ -10,12 +10,14 @@ public final class EconomyEvidenceStore {
     private static final int MAX_OBSERVATIONS = 40;
     private static final int MAX_MESSAGES = 30;
     private static final int MAX_WORTH_CANDIDATES = 50;
+    private static final int MAX_WORTH_RESPONSE_LINES = 20;
     private static final long COMMAND_WINDOW_SECONDS = 25;
     private static final Deque<EconomyObservation> OBSERVATIONS = new ArrayDeque<>();
     private static final Deque<String> RECENT_MESSAGES = new ArrayDeque<>();
     private static final Deque<WorthPriceObservation> WORTH_CANDIDATES = new ArrayDeque<>();
     private static String pendingCommand = "";
     private static Instant pendingSince = Instant.EPOCH;
+    private static int pendingMessageCount = 0;
 
     public record WorthPriceObservation(
             String command,
@@ -39,6 +41,7 @@ public final class EconomyEvidenceStore {
 
         pendingCommand = "/" + command;
         pendingSince = Instant.now();
+        pendingMessageCount = 0;
         addObservation(pendingCommand, "Player issued economy command; response not received yet.", pendingSince);
     }
 
@@ -48,6 +51,7 @@ public final class EconomyEvidenceStore {
         if (now.minusSeconds(COMMAND_WINDOW_SECONDS).isAfter(pendingSince)) {
             pendingCommand = "";
             pendingSince = Instant.EPOCH;
+            pendingMessageCount = 0;
             return;
         }
 
@@ -56,17 +60,29 @@ public final class EconomyEvidenceStore {
         String normalized = message.trim();
         RECENT_MESSAGES.addLast("[" + channel + "] " + normalized);
         while (RECENT_MESSAGES.size() > MAX_MESSAGES) RECENT_MESSAGES.removeFirst();
-        addObservation(pendingCommand, normalized, now);
-        if (pendingCommand.equals("/worth")
-                || pendingCommand.toLowerCase(Locale.ROOT).startsWith("/worth ")) {
+        String responseCommand = pendingCommand;
+        boolean worthResponse = responseCommand.equals("/worth")
+                || responseCommand.toLowerCase(Locale.ROOT).startsWith("/worth ");
+        addObservation(responseCommand, normalized, now);
+        pendingMessageCount++;
+
+        if (worthResponse) {
             EconomyParser.parseSimpleWorthLine(normalized).ifPresent(candidate -> {
                 WORTH_CANDIDATES.addFirst(new WorthPriceObservation(
-                        pendingCommand, candidate, normalized, now
+                        responseCommand, candidate, normalized, now
                 ));
                 while (WORTH_CANDIDATES.size() > MAX_WORTH_CANDIDATES) {
                     WORTH_CANDIDATES.removeLast();
                 }
             });
+        }
+
+        // Ordinary commands are expected to return a single response. /worth
+        // may print a bounded list, so it alone receives a capped multi-line window.
+        if (!worthResponse || pendingMessageCount >= MAX_WORTH_RESPONSE_LINES) {
+            pendingCommand = "";
+            pendingSince = Instant.EPOCH;
+            pendingMessageCount = 0;
         }
     }
 
@@ -103,6 +119,7 @@ public final class EconomyEvidenceStore {
         WORTH_CANDIDATES.clear();
         pendingCommand = "";
         pendingSince = Instant.EPOCH;
+        pendingMessageCount = 0;
     }
 
     public static synchronized String promptContext() {
