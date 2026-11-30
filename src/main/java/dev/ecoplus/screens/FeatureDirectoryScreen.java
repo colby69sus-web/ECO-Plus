@@ -34,12 +34,12 @@ public final class FeatureDirectoryScreen extends Screen {
 
     private static final List<Tile> TILES = List.of(
             new Tile("TRADING & ECONOMY", "Market prices", "Saved quotes, market history and item search", "READY", "economy"),
-            new Tile("TRADING & ECONOMY", "Profit calculator", "Buy, sell, quantity, fees and margin", "READY", "calculator"),
+            new Tile("TRADING & ECONOMY", "Profit calculator", "Buy, sell, quantity, fees and margin", "READY", "profit"),
             new Tile("TRADING & ECONOMY", "Shop comparison", "Compare latest saved quote per shop", "READY", "comparison"),
             new Tile("TRADING & ECONOMY", "Item database", "Search saved items and latest recorded prices", "READY", "database"),
             new Tile("TRADING & ECONOMY", "Market history", "Browse quotes and measured price movement", "READY", "history"),
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
-            new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "calculator"),
+            new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "bulk"),
             new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "READY", "alerts"),
             new Tile("TRADING & ECONOMY", "Worth import", "Review parsed server output before saving prices", "LIMITED", "worth"),
             new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable saved-price and farming overlay", "READY", "hud"),
@@ -52,13 +52,13 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("FARMING", "Minute test", "Save a 60-second verified payout sample", "READY", "farming-minute"),
             new Tile("FARMING", "Sell macro", "Not included: automated inventory selling", "NOT INCLUDED", ""),
             new Tile("CHAT & SAFETY", "Phrase alerts", "Highlight words and phrases in visible chat", "READY", "chat-rules"),
-            new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat-rules"),
+            new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat-warnings"),
             new Tile("CHAT & SAFETY", "Second chat panel", "Local filtered message history", "LIMITED", "chat-second"),
             new Tile("CHAT & SAFETY", "Ad phrase filter", "Hide custom phrases from your local chat view", "LIMITED", "chat-rules"),
             new Tile("CHAT & SAFETY", "Colour-code editor", "Preview and copy formatted text", "READY", "colour"),
             new Tile("EXTRAS", "To-do list", "Local tasks and progress", "READY", "extras"),
             new Tile("EXTRAS", "Reminders", "One-time and daily local notifications", "READY", "reminders"),
-            new Tile("EXTRAS", "Quick calculator", "Exact decimal calculations", "READY", "calculator"),
+            new Tile("EXTRAS", "Quick calculator", "Exact decimal arithmetic with four operations", "READY", "quick"),
             new Tile("EXTRAS", "Command hotkeys", "Not enabled: no automatic command execution", "NOT INCLUDED", ""),
             new Tile("CLIENT QUALITY OF LIFE", "Sound controls", "Adjust Minecraft sound categories separately", "READY", "sound"),
             new Tile("CLIENT QUALITY OF LIFE", "Display layout", "HUD position and scale preferences", "LIMITED", "hud"),
@@ -288,7 +288,10 @@ public final class FeatureDirectoryScreen extends Screen {
             case "worth" -> new WorthImportScreen(this);
             case "sound" -> new SoundControlsScreen(this);
             case "durability" -> new DurabilitySettingsScreen(this);
-            case "calculator" -> new EconomyScreen(this, "calculator");
+            case "calculator" -> new EconomyScreen(this, "quick");
+            case "profit" -> new EconomyScreen(this, "profit");
+            case "bulk" -> new EconomyScreen(this, "bulk");
+            case "quick" -> new EconomyScreen(this, "quick");
             case "inventory" -> new EconomyScreen(this, "inventory");
             case "alerts" -> new EconomyScreen(this, "alerts");
             case "donations" -> new DonationLedgerScreen(this);
@@ -297,6 +300,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "streamer-giveaway" -> new FeatureHubScreen(this, "STREAMER", "giveaway");
             case "streamer-alerts" -> new FeatureHubScreen(this, "STREAMER", "alerts");
             case "chat", "chat-rules" -> new FeatureHubScreen(this, "CHAT", "rules");
+            case "chat-warnings" -> new FeatureHubScreen(this, "CHAT", "warnings");
             case "chat-second" -> new FeatureHubScreen(this, "CHAT", "second");
             case "colour" -> new ColorCodeScreen(this);
             case "reminders" -> new ReminderScreen(this);
