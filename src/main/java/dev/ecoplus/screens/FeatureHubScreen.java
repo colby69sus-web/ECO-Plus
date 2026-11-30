@@ -142,7 +142,7 @@ public final class FeatureHubScreen extends Screen {
                 primary.setValue("");
                 init();
             }
-        }).bounds(left + panelWidth - 118, bodyTop + 24, 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + sy(24), 100, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Complete first task"), b -> {
             if (!data.tasks.isEmpty()) {
@@ -155,10 +155,10 @@ public final class FeatureHubScreen extends Screen {
             data.tasks.clear();
             save("Task list cleared.");
             init();
-        }).bounds(left + 174, bodyTop + 50, 100, 20).build());
+        }).bounds(left + 174, bodyTop + sy(50), 100, 20).build());
 
         addInput("Number A", bodyTop + sy(190), 150);
-        addInput("Number B", bodyTop + 190, 150);
+        addInput("Number B", bodyTop + sy(190), 150);
         tertiary.setX(left + 18 + 164);
         addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
             try {
@@ -180,7 +180,7 @@ public final class FeatureHubScreen extends Screen {
                     init();
                 }).bounds(left + 18, bodyTop + sy(20), 190, 22).build());
 
-        addInput("Add word or phrase to highlight", bodyTop + 50, bodyWidth - 104);
+        addInput("Add word or phrase to highlight", bodyTop + sy(50), bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
             String value = value(primary).toLowerCase(Locale.ROOT);
             if (value.length() > 48) {
@@ -193,7 +193,7 @@ public final class FeatureHubScreen extends Screen {
                 primary.setValue("");
                 init();
             }
-        }).bounds(left + panelWidth - 118, bodyTop + 50, 100, 20).build());
+        }).bounds(left + panelWidth - 118, bodyTop + sy(50), 100, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Clear all rules"), b -> {
             data.blockedWords.clear();
@@ -219,7 +219,7 @@ public final class FeatureHubScreen extends Screen {
                     init();
                 }).bounds(left + 18, bodyTop + sy(18), 190, 22).build());
 
-        addInput("Verified payout amount", bodyTop + 50, (bodyWidth - 120) / 2);
+        addInput("Verified payout amount", bodyTop + sy(50), (bodyWidth - 120) / 2);
         addInput("Items sold (whole number)", bodyTop + sy(82), (bodyWidth - 120) / 2);
         secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
 
@@ -246,13 +246,13 @@ public final class FeatureHubScreen extends Screen {
             data.farmingPayoutCount = 0;
             save("Session totals reset.");
             init();
-        }).bounds(left + 220, bodyTop + 130, 160, 22).build());
+        }).bounds(left + 220, bodyTop + sy(130), 160, 22).build());
     }
 
     private void initStreamer() {
         if (!data.streamerEnabled) return;
-        addInput("Auction item name", bodyTop + 18, 180);
-        addInput("Starting bid / next bid", bodyTop + 50, 180);
+        addInput("Auction item name", bodyTop + sy(18), 180);
+        addInput("Starting bid / next bid", bodyTop + sy(50), 180);
         secondary.setX(left + 210);
 
         addRenderableWidget(Button.builder(Component.literal("Start auction"), b -> {
@@ -269,7 +269,7 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "Enter an item and a non-negative starting bid. Finish the active auction first.";
             }
-        }).bounds(left + 18, bodyTop + 82, 120, 22).build());
+        }).bounds(left + 18, bodyTop + sy(82), 120, 22).build());
 
         addInput("Verified bidder name", bodyTop + sy(116), 180);
         addInput("Verified bid amount", bodyTop + sy(148), 180);
@@ -294,7 +294,7 @@ public final class FeatureHubScreen extends Screen {
             data.auctionActive = false;
             save("Auction tracker closed.");
             init();
-        }).bounds(left + 150, bodyTop + 180, 130, 22).build());
+        }).bounds(left + 150, bodyTop + sy(180), 130, 22).build());
 
         addRenderableWidget(Button.builder(Component.literal("Giveaway: " + (data.giveawayOpen ? "OPEN" : "CLOSED")),
                 b -> {
@@ -318,7 +318,7 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Open the giveaway and enter a unique participant name.";
             }
-        }).bounds(left + 280, bodyTop + 240, 110, 20).build());
+        }).bounds(left + 280, bodyTop + sy(240), 110, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Pick free-entry winner"), b -> {
             if (!data.giveawayOpen && !data.giveawayParticipants.isEmpty()) {
                 int index = ThreadLocalRandom.current().nextInt(data.giveawayParticipants.size());
@@ -342,7 +342,7 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Enter a message for the local stream alert.";
             }
-        }).bounds(left + 280, bodyTop + 300, 110, 20).build());
+        }).bounds(left + 280, bodyTop + sy(300), 110, 20).build());
     }
 
     private void addInput(String hint, int y, int w) {
@@ -415,7 +415,7 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void renderPageDetails(GuiGraphics graphics) {
-        int y = bodyTop + 2;
+        int y = bodyTop + sy(2);
         switch (page) {
             case EXTRAS -> {
                 drawLine(graphics, "TASKS", y);
