@@ -25,7 +25,7 @@ public final class EconomyHudRenderer {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
         FeatureDataStore data = FeatureDataStore.get();
-        if (!data.economyHudEnabled) return;
+        if (!data.economyHudEnabled || !data.isFeatureEnabled("custom-economy-hud")) return;
 
         int width = client.getWindow().getGuiScaledWidth();
         int height = client.getWindow().getGuiScaledHeight();
