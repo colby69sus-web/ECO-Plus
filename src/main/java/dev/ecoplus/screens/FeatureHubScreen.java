@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 
 import java.math.BigDecimal;
 import java.util.Locale;
+import java.math.RoundingMode;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** Compact feature hub with consistent spacing, navigation and local-first controls. */
 public final class FeatureHubScreen extends Screen {
@@ -121,6 +123,7 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void initExtras() {
+        if (!data.extrasEnabled) return;
         addInput("Add a task or reminder", bodyTop + 24, bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add task"), b -> {
             String value = value(primary);
@@ -145,9 +148,23 @@ public final class FeatureHubScreen extends Screen {
             save("Task list cleared.");
             init();
         }).bounds(left + 174, bodyTop + 58, 100, 20).build());
+
+        addInput("Number A", bodyTop + 154, 150);
+        addInput("Number B", bodyTop + 190, 150);
+        tertiary.setX(left + 18 + 164);
+        addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
+            try {
+                BigDecimal a = new BigDecimal(value(secondary));
+                BigDecimal d = new BigDecimal(value(tertiary));
+                notice = "Exact result: " + dev.ecoplus.extras.CalculatorEngine.multiply(a, d).toPlainString();
+            } catch (RuntimeException ex) {
+                notice = "Enter two valid decimal numbers to calculate.";
+            }
+        }).bounds(left + 18, bodyTop + 226, 100, 20).build());
     }
 
     private void initChat() {
+        if (!data.chatSafetyEnabled) return;
         addRenderableWidget(Button.builder(Component.literal("Chat filter: " + (data.chatFilterEnabled ? "ON" : "OFF")),
                 b -> {
                     data.chatFilterEnabled = !data.chatFilterEnabled;
@@ -174,9 +191,18 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void initFarming() {
+        if (!data.farmingEnabled) return;
         addRenderableWidget(Button.builder(Component.literal("Session: " + (data.farmingSessionActive ? "RUNNING" : "STOPPED")),
                 b -> {
-                    data.farmingSessionActive = !data.farmingSessionActive;
+                    long now = System.currentTimeMillis();
+                    if (data.farmingSessionActive) {
+                        data.farmingElapsedMillis += Math.max(0, now - data.farmingStartedAtEpochMillis);
+                        data.farmingSessionActive = false;
+                        data.farmingStartedAtEpochMillis = 0;
+                    } else {
+                        data.farmingSessionActive = true;
+                        data.farmingStartedAtEpochMillis = now;
+                    }
                     save(data.farmingSessionActive ? "Farming session started." : "Farming session stopped.");
                     init();
                 }).bounds(left + 18, bodyTop + 18, 190, 22).build());
@@ -212,6 +238,7 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void initStreamer() {
+        if (!data.streamerEnabled) return;
         addInput("Auction item name", bodyTop + 22, (bodyWidth - 120) / 2);
         addInput("Starting bid / next bid", bodyTop + 58, (bodyWidth - 120) / 2);
         secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
@@ -277,6 +304,16 @@ public final class FeatureHubScreen extends Screen {
                 notice = "Open the giveaway and enter a unique participant name.";
             }
         }).bounds(left + panelWidth - 118, bodyTop + 282, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Pick free-entry winner"), b -> {
+            if (!data.giveawayOpen && !data.giveawayParticipants.isEmpty()) {
+                int index = ThreadLocalRandom.current().nextInt(data.giveawayParticipants.size());
+                data.giveawayWinner = data.giveawayParticipants.get(index);
+                save("Free-entry giveaway winner selected.");
+                init();
+            } else {
+                notice = "Close the giveaway and ensure it has at least one participant.";
+            }
+        }).bounds(left + 18, bodyTop + 318, 164, 20).build());
     }
 
     private void addInput(String hint, int y, int w) {
@@ -357,17 +394,25 @@ public final class FeatureHubScreen extends Screen {
             }
             case CHAT -> {
                 drawLine(graphics, "LOCAL CHAT FILTER RULES", y + 126);
-                for (int i = 0; i < Math.min(8, data.blockedWords.size()); i++)
+                for (int i = 0; i < Math.min(5, data.blockedWords.size()); i++)
                     drawLine(graphics, "• " + data.blockedWords.get(i), y + 150 + i * 13);
                 if (data.blockedWords.isEmpty()) drawLine(graphics, "No custom rules configured.", y + 150);
-                drawLine(graphics, "Rules are stored locally. This screen does not hide server messages.", y + 100);
+                drawLine(graphics, "Recent safety alerts", y + 224);
+                for (int i = 0; i < Math.min(4, data.recentAlerts.size()); i++)
+                    drawLine(graphics, data.recentAlerts.get(i), y + 244 + i * 13);
+                drawLine(graphics, "Messages remain visible; rules create local alerts only.", y + 300);
             }
             case FARMING -> {
                 drawLine(graphics, "SESSION TOTALS", y + 174);
                 drawLine(graphics, "Verified revenue: " + data.farmingRevenue.toPlainString(), y + 198);
                 drawLine(graphics, "Items recorded: " + data.farmingItems, y + 212);
                 drawLine(graphics, "Payout events: " + data.farmingPayoutCount, y + 226);
-                drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 250);
+                long elapsed = data.farmingElapsedMillis + (data.farmingSessionActive
+                        ? Math.max(0, System.currentTimeMillis() - data.farmingStartedAtEpochMillis) : 0);
+                double hours = Math.max(1, elapsed) / 3600000.0;
+                BigDecimal hourly = data.farmingRevenue.divide(BigDecimal.valueOf(hours), 2, RoundingMode.HALF_UP);
+                drawLine(graphics, "Session time: " + (elapsed / 60000) + " min · Revenue/hour: " + hourly.toPlainString(), y + 242);
+                drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 260);
             }
             case STREAMER -> {
                 drawLine(graphics, "AUCTION TRACKER", y + 236);
@@ -378,7 +423,8 @@ public final class FeatureHubScreen extends Screen {
                 drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 272);
                 drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
                         + data.giveawayParticipants.size() + " participants", y + 292);
-                drawLine(graphics, "Alerts are local notes; no external donation account is connected.", y + 312);
+                drawLine(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), y + 312);
+                drawLine(graphics, "Alerts are local notes; no external donation account is connected.", y + 328);
             }
             default -> { }
         }
