@@ -33,16 +33,16 @@ public final class FeatureDirectoryScreen extends Screen {
     private record HitBox(int x, int y, int width, int height, Tile tile) { }
 
     private static final List<Tile> TILES = List.of(
-            new Tile("TRADING & ECONOMY", "Market prices", "Saved quotes, market history and item search", "READY", "economy"),
+            new Tile("TRADING & ECONOMY", "Market prices", "Save quotes or fetch read-only DonutSMP listings", "LIMITED", "economy"),
             new Tile("TRADING & ECONOMY", "Profit calculator", "Buy, sell, quantity, fees and margin", "READY", "profit"),
             new Tile("TRADING & ECONOMY", "Shop comparison", "Compare latest saved quote per shop", "READY", "comparison"),
             new Tile("TRADING & ECONOMY", "Item database", "Search saved items and latest recorded prices", "READY", "database"),
             new Tile("TRADING & ECONOMY", "Market history", "Browse quotes and measured price movement", "READY", "history"),
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
             new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "bulk"),
-            new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "READY", "alerts"),
+            new Tile("TRADING & ECONOMY", "Price pings", "Alert when a new saved quote reaches your limit", "LIMITED", "alerts"),
             new Tile("TRADING & ECONOMY", "Worth import", "Review parsed server output before saving prices", "LIMITED", "worth"),
-            new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable saved-price and farming overlay", "READY", "hud"),
+            new Tile("TRADING & ECONOMY", "Custom economy HUD", "Set position for saved-price and farming overlay", "READY", "hud"),
             new Tile("TRADING & ECONOMY", "Spawner prices", "Search saved quotes and DonutSMP AH listings", "LIMITED", "spawners"),
             new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer-auction"),
             new Tile("STREAMER", "Giveaway roster", "Free-entry participant list and local draw", "READY", "streamer-giveaway"),
@@ -61,7 +61,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("EXTRAS", "Quick calculator", "Exact decimal arithmetic with four operations", "READY", "quick"),
             new Tile("EXTRAS", "Command hotkeys", "Not enabled: no automatic command execution", "NOT INCLUDED", ""),
             new Tile("CLIENT QUALITY OF LIFE", "Sound controls", "Adjust Minecraft sound categories separately", "READY", "sound"),
-            new Tile("CLIENT QUALITY OF LIFE", "Display layout", "HUD position and scale preferences", "LIMITED", "hud"),
+            new Tile("CLIENT QUALITY OF LIFE", "Display layout", "HUD position preferences", "LIMITED", "hud"),
             new Tile("CLIENT QUALITY OF LIFE", "Durability warnings", "Low-wear reminders for inventory items", "READY", "durability"),
             new Tile("STUDIOS & COSMETICS", "Texture mixer", "Preview non-combat resource-pack categories", "IN DEVELOPMENT", ""),
             new Tile("STUDIOS & COSMETICS", "Totem studio", "Custom cosmetic preview", "IN DEVELOPMENT", ""),
