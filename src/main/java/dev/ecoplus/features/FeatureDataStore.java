@@ -51,6 +51,7 @@ public final class FeatureDataStore {
     public List<String> minuteTestResults = new ArrayList<>();
     public List<String> donationHistory = new ArrayList<>();
     public List<String> reminders = new ArrayList<>();
+    public List<String> waypoints = new ArrayList<>();
 
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("ecoplus-features.json");
@@ -96,6 +97,7 @@ public final class FeatureDataStore {
                 Math.multiplyExact(delayMinutes, 60_000L));
         reminders.add(0, due + "|" + daily + "|" + safeText);
         while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
+        while (waypoints.size() > 100) waypoints.remove(waypoints.size() - 1);
         save();
     }
 
@@ -144,6 +146,7 @@ public final class FeatureDataStore {
         if (minuteTestResults == null) minuteTestResults = new ArrayList<>();
         if (donationHistory == null) donationHistory = new ArrayList<>();
         if (reminders == null) reminders = new ArrayList<>();
+        if (waypoints == null) waypoints = new ArrayList<>();
         if (auctionCurrentBid == null) auctionCurrentBid = BigDecimal.ZERO;
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
         if (farmingLifetimeRevenue == null) farmingLifetimeRevenue = BigDecimal.ZERO;
