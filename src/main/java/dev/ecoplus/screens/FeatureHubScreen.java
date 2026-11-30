@@ -35,7 +35,6 @@ public final class FeatureHubScreen extends Screen {
     private int sy(int value) { return Math.round(value * verticalScale); }
     private EditBox primary, secondary, tertiary, fourth, fifth, sixth;
     private String notice = "Your settings and records stay on this device.";
-    private String drawFarmingStatus = "";
 
     public FeatureHubScreen(Screen parent) {
         this(parent, "HOME", null);
@@ -72,7 +71,7 @@ public final class FeatureHubScreen extends Screen {
                     ? requestedSection : defaultSection;
             case "tasks", "calculator" -> this.page == Page.EXTRAS
                     ? requestedSection : defaultSection;
-            case "track", "minute" -> this.page == Page.FARMING
+            case "session", "track", "minute" -> this.page == Page.FARMING
                     ? requestedSection : defaultSection;
             default -> defaultSection;
         };
@@ -160,7 +159,7 @@ public final class FeatureHubScreen extends Screen {
             case STREAMER -> new String[]{"auction", "giveaway", "alerts"};
             case CHAT -> new String[]{"rules", "second"};
             case EXTRAS -> new String[]{"tasks", "calculator"};
-            case FARMING -> new String[]{"track", "minute"};
+            case FARMING -> new String[]{"session", "minute"};
             default -> new String[0];
         };
         if (labels.length == 0) return;
@@ -417,9 +416,6 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void initMinuteTestSection() {
-        String state = data.minuteTestActive
-                ? "RUNNING · " + Math.max(0, 60 - data.minuteTestAccumulatedMillis / 1000) + " active seconds left"
-                : "Ready for a 60-second sample";
         addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
                         ? "Cancel minute test" : "Start minute test"), b -> {
             if (!data.minuteTestActive && !data.farmingSessionActive) {
@@ -439,7 +435,6 @@ public final class FeatureHubScreen extends Screen {
                 init();
             }).bounds(left + 206, bodyTop, 170, 20).build());
         }
-        drawFarmingStatus = state;
     }
 
     private void initStreamer() {
