@@ -39,6 +39,9 @@ public final class EconomyScreen extends Screen {
     private Page page = Page.MARKET;
     private int left, top, panelWidth, panelHeight;
     private int historyScroll = 0;
+    private int alertScroll = 0;
+    private int comparisonScroll = 0;
+    private int inventoryScroll = 0;
     private float verticalScale = 1.0f;
 
     private int sy(int value) {
@@ -324,13 +327,15 @@ public final class EconomyScreen extends Screen {
 
         List<EconomyWorkspace.PriceAlert> alerts = workspace.priceAlerts();
         int visible = Math.max(0, Math.min(12, (panelHeight - sy(260)) / Math.max(12, sy(16))));
-        for (int i = 0; i < Math.min(visible, alerts.size()); i++) {
-            String itemId = alerts.get(i).itemId();
+        int maxScroll = Math.max(0, alerts.size() - visible);
+        alertScroll = Math.max(0, Math.min(alertScroll, maxScroll));
+        for (int row = 0; row < Math.min(visible, alerts.size() - alertScroll); row++) {
+            String itemId = alerts.get(alertScroll + row).itemId();
             addRenderableWidget(Button.builder(Component.literal("Remove"), b -> {
                 workspace.removePriceAlert(itemId);
                 notice = "Removed price ping for " + itemId + ".";
                 init();
-            }).bounds(left + panelWidth - 82, top + sy(212 + i * 16),
+            }).bounds(left + panelWidth - 82, top + sy(212 + row * 16),
                     64, Math.max(14, sy(14))).build());
         }
     }
@@ -641,13 +646,20 @@ public final class EconomyScreen extends Screen {
                 graphics.drawString(font, "No price pings configured.", left + 16, top + sy(214), MUTED);
             }
             int visibleAlerts = Math.max(0, Math.min(12, (panelHeight - sy(260)) / Math.max(12, sy(16))));
-            for (int i = 0; i < Math.min(visibleAlerts, alerts.size()); i++) {
-                var alert = alerts.get(i);
+            int maxAlertScroll = Math.max(0, alerts.size() - visibleAlerts);
+            alertScroll = Math.max(0, Math.min(alertScroll, maxAlertScroll));
+            for (int row = 0; row < Math.min(visibleAlerts, alerts.size() - alertScroll); row++) {
+                var alert = alerts.get(alertScroll + row);
                 String line = alert.itemId() + " ≤ " + alert.ceilingUnitPrice().toPlainString()
                         + (alert.triggered() ? " · HIT at " + alert.triggeredUnitPrice().toPlainString() : " · WAITING");
                 graphics.drawString(font, fitText(line, panelWidth - 120),
-                        left + 16, top + sy(214 + i * 16),
+                        left + 16, top + sy(214 + row * 16),
                         alert.triggered() ? ACCENT : MUTED);
+            }
+            if (maxAlertScroll > 0) {
+                graphics.drawString(font, "Scroll for more · " + (alertScroll + 1) + "–"
+                        + Math.min(alerts.size(), alertScroll + visibleAlerts) + " of " + alerts.size(),
+                        left + 16, top + panelHeight - sy(64), MUTED);
             }
         } else if (page == Page.COMPARISON) {
             graphics.drawString(font, "LATEST PRICE PER SOURCE · LOWEST UNIT PRICE FIRST",
@@ -658,19 +670,22 @@ public final class EconomyScreen extends Screen {
             } else {
                 graphics.drawString(font, comparisonQuotes.size() + " source(s) matched for " + comparisonSearch,
                         left + 16, top + sy(180), MUTED);
-                int visible = Math.max(0, Math.min(14, (panelHeight - sy(230)) / Math.max(12, sy(18))));
-                for (int i = 0; i < Math.min(visible, comparisonQuotes.size()); i++) {
-                    var quote = comparisonQuotes.get(i);
-                    String line = (i + 1) + ". " + quote.shop() + "  ·  "
+                int visible = Math.max(1, Math.min(14, (panelHeight - sy(230)) / Math.max(12, sy(18))));
+                int maxComparisonScroll = Math.max(0, comparisonQuotes.size() - visible);
+                comparisonScroll = Math.max(0, Math.min(comparisonScroll, maxComparisonScroll));
+                for (int row = 0; row < Math.min(visible, comparisonQuotes.size() - comparisonScroll); row++) {
+                    var quote = comparisonQuotes.get(comparisonScroll + row);
+                    String line = (comparisonScroll + row + 1) + ". " + quote.shop() + "  ·  "
                             + quote.unitPrice().toPlainString() + " / item  ·  "
                             + quote.totalPrice().toPlainString() + " for " + quote.quantity();
                     graphics.drawString(font, fitText(line, panelWidth - 36),
-                            left + 16, top + sy(202 + i * 18), i == 0 ? ACCENT : MUTED);
+                            left + 16, top + sy(202 + row * 18), row == 0 ? ACCENT : MUTED);
                 }
-                if (comparisonQuotes.size() > visible && visible > 0) {
-                    graphics.drawString(font, (comparisonQuotes.size() - visible)
-                            + " more source(s) not shown.", left + 16,
-                            top + sy(202 + visible * 18), MUTED);
+                if (maxComparisonScroll > 0) {
+                    graphics.drawString(font, "Scroll for more · " + (comparisonScroll + 1) + "–"
+                            + Math.min(comparisonQuotes.size(), comparisonScroll + visible)
+                            + " of " + comparisonQuotes.size(), left + 16,
+                            top + panelHeight - sy(64), MUTED);
                 }
             }
         } else if (page == Page.INVENTORY) {
@@ -684,16 +699,20 @@ public final class EconomyScreen extends Screen {
                 graphics.drawString(font, "Priced item quantity: " + inventoryResult.knownItems()
                         + " · Unpriced item types: " + inventoryResult.unpricedItems().size(),
                         left + 16, top + 192, MUTED);
-                int visible = Math.max(0, Math.min(8, (panelHeight - 250) / 14));
-                for (int i = 0; i < Math.min(visible, inventoryResult.unpricedItems().size()); i++) {
-                    String line = inventoryResult.unpricedItems().get(i);
+                int visible = Math.max(1, Math.min(8, (panelHeight - 250) / 14));
+                int maxInventoryScroll = Math.max(0, inventoryResult.unpricedItems().size() - visible);
+                inventoryScroll = Math.max(0, Math.min(inventoryScroll, maxInventoryScroll));
+                for (int row = 0; row < Math.min(visible,
+                        inventoryResult.unpricedItems().size() - inventoryScroll); row++) {
+                    String line = inventoryResult.unpricedItems().get(inventoryScroll + row);
                     graphics.drawString(font, fitText("Unpriced: " + line, panelWidth - 36),
-                            left + 16, top + 216 + i * 14, WARN);
+                            left + 16, top + 216 + row * 14, WARN);
                 }
-                if (inventoryResult.unpricedItems().size() > visible && visible > 0) {
-                    graphics.drawString(font, (inventoryResult.unpricedItems().size() - visible)
-                            + " more unpriced item types not shown.", left + 16,
-                            top + 216 + visible * 14, MUTED);
+                if (maxInventoryScroll > 0) {
+                    graphics.drawString(font, "Scroll for more · " + (inventoryScroll + 1) + "–"
+                            + Math.min(inventoryResult.unpricedItems().size(), inventoryScroll + visible)
+                            + " of " + inventoryResult.unpricedItems().size(),
+                            left + 16, top + panelHeight - 64, MUTED);
                 }
             } else {
                 graphics.drawString(font, "Press Value current inventory to calculate.", left + 16, top + 174, MUTED);
@@ -706,13 +725,34 @@ public final class EconomyScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (page == Page.HISTORY && mouseX >= left && mouseX <= left + panelWidth
-                && mouseY >= top + sy(120) && mouseY <= top + panelHeight - sy(48)) {
+        if (mouseX < left || mouseX > left + panelWidth
+                || mouseY < top + sy(120) || mouseY > top + panelHeight - sy(48)) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
+        int delta = (int) Math.signum(verticalAmount) * 3;
+        if (page == Page.HISTORY || page == Page.DATABASE) {
             List<EconomyWorkspace.Quote> items = workspace.latestQuotes(value(0), 100);
             int visible = Math.max(1, Math.min(14, (panelHeight - sy(166)) / Math.max(12, sy(16))));
             int maxScroll = Math.max(0, items.size() - visible);
-            historyScroll = Math.max(0, Math.min(maxScroll,
-                    historyScroll - (int) Math.signum(verticalAmount) * 3));
+            historyScroll = Math.max(0, Math.min(maxScroll, historyScroll - delta));
+            return true;
+        }
+        if (page == Page.ALERTS) {
+            int visible = Math.max(0, Math.min(12, (panelHeight - sy(260)) / Math.max(12, sy(16))));
+            int maxScroll = Math.max(0, workspace.priceAlerts().size() - visible);
+            alertScroll = Math.max(0, Math.min(maxScroll, alertScroll - delta));
+            return true;
+        }
+        if (page == Page.COMPARISON) {
+            int visible = Math.max(1, Math.min(14, (panelHeight - sy(230)) / Math.max(12, sy(18))));
+            int maxScroll = Math.max(0, comparisonQuotes.size() - visible);
+            comparisonScroll = Math.max(0, Math.min(maxScroll, comparisonScroll - delta));
+            return true;
+        }
+        if (page == Page.INVENTORY && inventoryResult != null) {
+            int visible = Math.max(1, Math.min(8, (panelHeight - 250) / 14));
+            int maxScroll = Math.max(0, inventoryResult.unpricedItems().size() - visible);
+            inventoryScroll = Math.max(0, Math.min(maxScroll, inventoryScroll - delta));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
