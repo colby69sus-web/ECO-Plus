@@ -226,15 +226,16 @@ public final class FeatureHubScreen extends Screen {
             addInput("Number A", bodyTop, half);
             addInput("Number B", bodyTop, half);
             tertiary.setX(left + 18 + half + 10);
-            addRenderableWidget(Button.builder(Component.literal("Multiply"), b -> {
-                try {
-                    BigDecimal a = new BigDecimal(value(secondary));
-                    BigDecimal d = new BigDecimal(value(tertiary));
-                    notice = "Exact result: " + dev.ecoplus.extras.CalculatorEngine.multiply(a, d).toPlainString();
-                } catch (RuntimeException ex) {
-                    notice = "Enter two valid decimal numbers.";
-                }
-            }).bounds(left + 18, bodyTop + sy(26), 100, 18).build());
+            String[] operations = {"Add", "Subtract", "Multiply", "Divide"};
+            int operationGap = 4;
+            int operationWidth = Math.max(50, (bodyWidth - operationGap * 3) / 4);
+            for (int i = 0; i < operations.length; i++) {
+                final String operation = operations[i];
+                addRenderableWidget(Button.builder(Component.literal(operation),
+                        b -> calculateQuick(operation))
+                        .bounds(left + 18 + i * (operationWidth + operationGap),
+                                bodyTop + sy(26), operationWidth, 18).build());
+            }
             return;
         }
 
@@ -266,6 +267,25 @@ public final class FeatureHubScreen extends Screen {
             save("Task list cleared.");
             init();
         }).bounds(left + 146, bodyTop + sy(28), 100, 18).build());
+    }
+
+    private void calculateQuick(String operation) {
+        try {
+            BigDecimal a = new BigDecimal(value(secondary));
+            BigDecimal b = new BigDecimal(value(tertiary));
+            BigDecimal result = switch (operation) {
+                case "Add" -> dev.ecoplus.extras.CalculatorEngine.add(a, b);
+                case "Subtract" -> dev.ecoplus.extras.CalculatorEngine.subtract(a, b);
+                case "Multiply" -> dev.ecoplus.extras.CalculatorEngine.multiply(a, b);
+                case "Divide" -> dev.ecoplus.extras.CalculatorEngine.divide(a, b, 8);
+                default -> throw new IllegalArgumentException("Unsupported operation.");
+            };
+            notice = "Exact result: " + result.stripTrailingZeros().toPlainString();
+        } catch (ArithmeticException ex) {
+            notice = "Cannot divide by zero.";
+        } catch (RuntimeException ex) {
+            notice = "Enter two valid decimal numbers.";
+        }
     }
 
     private void initChat() {
