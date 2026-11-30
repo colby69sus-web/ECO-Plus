@@ -16,7 +16,8 @@ public final class DurabilityWarningService {
 
     public static void tick(Minecraft client) {
         FeatureDataStore data = FeatureDataStore.get();
-        if (!data.durabilityWarningsEnabled || client == null || client.player == null) {
+        if (!data.durabilityWarningsEnabled || !data.isFeatureEnabled("durability-warnings")
+                || client == null || client.player == null) {
             if (!data.durabilityWarningsEnabled) WARNED_SLOTS.clear();
             return;
         }
