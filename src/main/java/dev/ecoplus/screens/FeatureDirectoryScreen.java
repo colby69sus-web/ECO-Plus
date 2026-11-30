@@ -42,17 +42,17 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("TRADING & ECONOMY", "Worth import", "Review parsed server output before saving prices", "LIMITED", "worth"),
             new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable saved-price and farming overlay", "READY", "hud"),
             new Tile("TRADING & ECONOMY", "Spawner prices", "Search saved quotes and DonutSMP AH listings", "LIMITED", "spawners"),
-            new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer"),
-            new Tile("STREAMER", "Giveaway roster", "Free-entry participant list and local draw", "READY", "streamer"),
-            new Tile("STREAMER", "Stream alerts", "Compose and keep local alert messages", "READY", "streamer"),
+            new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer-auction"),
+            new Tile("STREAMER", "Giveaway roster", "Free-entry participant list and local draw", "READY", "streamer-giveaway"),
+            new Tile("STREAMER", "Stream alerts", "Compose and keep local alert messages", "LIMITED", "streamer-alerts"),
             new Tile("STREAMER", "Donations ledger", "Track manually verified incoming payments", "READY", "donations"),
             new Tile("FARMING", "Session statistics", "Verified payouts, items and revenue per hour", "LIMITED", "farming"),
             new Tile("FARMING", "Minute test", "Save a 60-second verified payout sample", "READY", "farming"),
             new Tile("FARMING", "Sell macro", "Not included: automated inventory selling", "NOT INCLUDED", ""),
-            new Tile("CHAT & SAFETY", "Phrase alerts", "Highlight words and phrases in visible chat", "READY", "chat"),
-            new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat"),
-            new Tile("CHAT & SAFETY", "Second chat panel", "Local filtered message history", "LIMITED", "chat"),
-            new Tile("CHAT & SAFETY", "Ad phrase filter", "Hide custom phrases from your local chat view", "LIMITED", "chat"),
+            new Tile("CHAT & SAFETY", "Phrase alerts", "Highlight words and phrases in visible chat", "READY", "chat-rules"),
+            new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat-rules"),
+            new Tile("CHAT & SAFETY", "Second chat panel", "Local filtered message history", "LIMITED", "chat-second"),
+            new Tile("CHAT & SAFETY", "Ad phrase filter", "Hide custom phrases from your local chat view", "LIMITED", "chat-rules"),
             new Tile("CHAT & SAFETY", "Colour-code editor", "Preview and copy formatted text", "READY", "colour"),
             new Tile("EXTRAS", "To-do list", "Local tasks and progress", "READY", "extras"),
             new Tile("EXTRAS", "Reminders", "One-time and daily local notifications", "READY", "reminders"),
@@ -253,8 +253,11 @@ public final class FeatureDirectoryScreen extends Screen {
             case "alerts" -> new EconomyScreen(this, "alerts");
             case "donations" -> new DonationLedgerScreen(this);
             case "hud" -> new EconomyHudSettingsScreen(this);
-            case "streamer" -> new FeatureHubScreen(this, "STREAMER");
-            case "chat" -> new FeatureHubScreen(this, "CHAT");
+            case "streamer", "streamer-auction" -> new FeatureHubScreen(this, "STREAMER", "auction");
+            case "streamer-giveaway" -> new FeatureHubScreen(this, "STREAMER", "giveaway");
+            case "streamer-alerts" -> new FeatureHubScreen(this, "STREAMER", "alerts");
+            case "chat", "chat-rules" -> new FeatureHubScreen(this, "CHAT", "rules");
+            case "chat-second" -> new FeatureHubScreen(this, "CHAT", "second");
             case "colour" -> new ColorCodeScreen(this);
             case "reminders" -> new ReminderScreen(this);
             case "waypoints" -> new WaypointsScreen(this);
