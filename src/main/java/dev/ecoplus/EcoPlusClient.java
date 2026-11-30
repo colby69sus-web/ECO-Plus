@@ -7,6 +7,7 @@ import dev.ecoplus.awareness.ServerMessageCapture;
 import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.features.FeatureDataStore;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import dev.ecoplus.hud.EconomyHudRenderer;
 import dev.ecoplus.screens.AssistantScreen;
 import dev.ecoplus.screens.FeatureHubScreen;
 import dev.ecoplus.screens.FeatureDirectoryScreen;
@@ -33,6 +34,7 @@ public final class EcoPlusClient implements ClientModInitializer {
     public void onInitializeClient() {
         AssistantConfig.load();
         ServerMessageCapture.register();
+        EconomyHudRenderer.register();
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "assistant")
