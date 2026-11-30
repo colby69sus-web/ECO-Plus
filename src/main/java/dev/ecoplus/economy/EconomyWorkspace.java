@@ -176,11 +176,18 @@ public final class EconomyWorkspace {
 
     /** Compares shop quotes by unit price; the newest quote per shop is used. */
     public synchronized List<Quote> compareShops(String itemIdOrName) {
+        return compareShops(quotes, itemIdOrName);
+    }
+
+    /** Pure comparison helper: latest quote per source, sorted by unit price. */
+    public static List<Quote> compareShops(List<Quote> sourceQuotes, String itemIdOrName) {
+        if (sourceQuotes == null) return List.of();
         String query = normalizeQuery(itemIdOrName);
         if (query.isBlank()) return List.of();
         String id = canonicalItemId(query);
         Map<String, Quote> latestByShop = new LinkedHashMap<>();
-        for (Quote quote : quotes) {
+        for (Quote quote : sourceQuotes) {
+            if (quote == null) continue;
             boolean sameId = canonicalItemId(quote.itemId()).equals(id);
             boolean matchingName = quote.displayName().toLowerCase(Locale.ROOT).contains(query);
             if (sameId || matchingName) {
