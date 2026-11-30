@@ -4,6 +4,7 @@ import dev.ecoplus.economy.EconomyEvidenceStore;
 import dev.ecoplus.chat.ChatFeatureService;
 import dev.ecoplus.integration.ServerAdapter;
 import dev.ecoplus.integration.ServerAdapterRegistry;
+import dev.ecoplus.features.FeatureDataStore;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 
@@ -20,7 +21,8 @@ public final class ServerMessageCapture {
         ClientSendMessageEvents.COMMAND.register(command -> {
             ChatFeatureService.onOutgoingCommand(command);
             ServerAdapter adapter = ServerAdapterRegistry.selected();
-            if (adapter.supports(command)) {
+            if (FeatureDataStore.get().isFeatureEnabled("market-prices")
+                    && adapter.supports(command)) {
                 EconomyEvidenceStore.recordCommand(command);
             }
         });
@@ -32,16 +34,20 @@ public final class ServerMessageCapture {
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             String text = message.getString();
-            EconomyEvidenceStore.recordServerMessage(
-                    text,
-                    overlay ? "server action bar" : "server message"
-            );
+            if (FeatureDataStore.get().isFeatureEnabled("market-prices")) {
+                EconomyEvidenceStore.recordServerMessage(
+                        text,
+                        overlay ? "server action bar" : "server message"
+                );
+            }
             ChatFeatureService.onVisibleMessage(text);
         });
 
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
             String text = message.getString();
-            EconomyEvidenceStore.recordServerMessage(text, "visible chat");
+            if (FeatureDataStore.get().isFeatureEnabled("market-prices")) {
+                EconomyEvidenceStore.recordServerMessage(text, "visible chat");
+            }
             ChatFeatureService.onVisibleMessage(text);
         });
     }
