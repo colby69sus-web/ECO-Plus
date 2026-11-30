@@ -25,7 +25,7 @@ Open the assistant, then select Settings. Configure:
 
 Default local Ollama configuration uses http://localhost:11434 and qwen2.5:1.5b. For an OpenAI-compatible provider, choose a model supported by the account, set the API key in the configured Windows environment variable, and restart Minecraft.
 
-The typed conversation is sent to the selected AI provider. Game-context sharing with remote providers is off by default. Any Ollama endpoint outside localhost/loopback is treated as remote and requires opt-in. When remote context sharing is off, only the current question is sent; prior assistant replies are withheld to prevent earlier local game information from being forwarded indirectly.
+The typed conversation is sent to the selected AI provider. Game-context sharing with remote providers is off by default. OpenAI-compatible remote endpoints must use HTTPS so API keys are not sent over an unencrypted connection; HTTP is accepted only for localhost/loopback. Any Ollama endpoint outside localhost/loopback is treated as remote and requires opt-in. When remote context sharing is off, only the current question is sent; prior assistant replies are withheld to prevent earlier local game information from being forwarded indirectly.
 
 ## DonutSMP integration
 

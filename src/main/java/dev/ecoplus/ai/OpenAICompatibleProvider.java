@@ -86,17 +86,46 @@ public final class OpenAICompatibleProvider implements AIProvider {
         return "OpenAI-compatible / " + config.model;
     }
 
-    private static URI chatCompletionsUri(String endpoint) {
+    static URI chatCompletionsUri(String endpoint) {
         String normalized = endpoint == null ? "" : endpoint.trim();
         while (normalized.endsWith("/")) {
             normalized = normalized.substring(0, normalized.length() - 1);
         }
-        if (normalized.endsWith("/chat/completions")) {
-            return URI.create(normalized);
-        }
         if (normalized.isEmpty()) {
             throw new IllegalArgumentException("The AI endpoint is empty.");
         }
-        return URI.create(normalized + "/chat/completions");
+
+        URI uri = URI.create(
+                normalized.endsWith("/chat/completions")
+                        ? normalized
+                        : normalized + "/chat/completions"
+        );
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null || uri.getUserInfo() != null) {
+            throw new IllegalArgumentException(
+                    "The AI endpoint must be a valid HTTP(S) URL without embedded credentials."
+            );
+        }
+
+        String normalizedHost = host.toLowerCase(java.util.Locale.ROOT);
+        if (normalizedHost.startsWith("[") && normalizedHost.endsWith("]")) {
+            normalizedHost = normalizedHost.substring(1, normalizedHost.length() - 1);
+        }
+        boolean loopback = normalizedHost.equals("localhost")
+                || normalizedHost.equals("127.0.0.1")
+                || normalizedHost.equals("::1")
+                || normalizedHost.equals("0:0:0:0:0:0:0:1");
+
+        boolean secureRemote = scheme.equalsIgnoreCase("https");
+        boolean localHttp = loopback && scheme.equalsIgnoreCase("http");
+        if (!secureRemote && !localHttp) {
+            throw new IllegalArgumentException(
+                    "Remote AI endpoints must use HTTPS because ECO+ sends an API key in the Authorization header. "
+                            + "HTTP is allowed only for localhost/loopback endpoints."
+            );
+        }
+
+        return uri;
     }
 }

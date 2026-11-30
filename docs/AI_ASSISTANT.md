@@ -30,7 +30,7 @@ Open the assistant and select Settings. Configure:
 - serverProfile: auto, generic or donutsmp
 - allowOnlineGameContext: off by default
 
-Only an Ollama endpoint resolving to localhost or loopback is treated as local. A remote Ollama host and all OpenAI-compatible providers require explicit game-context opt-in. When remote context sharing is disabled, only the current user question is sent; previous assistant replies are withheld to prevent local game information from being forwarded indirectly.
+Only an Ollama endpoint resolving to localhost or loopback is treated as local. OpenAI-compatible endpoints must use HTTPS for remote hosts because ECO+ sends the API key in an Authorization header; plain HTTP is allowed only for localhost/loopback. A remote Ollama host and all OpenAI-compatible providers require explicit game-context opt-in. When remote context sharing is disabled, only the current user question is sent; previous assistant replies are withheld to prevent local game information from being forwarded indirectly.
 
 Conversation messages are stored locally in config/ecoplus-history.json. This file can be cleared in Assistant Settings. Live game-state snapshots are not written to this history file.
 
