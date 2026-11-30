@@ -21,9 +21,9 @@
 - [x] Searchable item records and latest quote per item.
 - [x] Latest-per-shop price comparison.
 - [x] Recorded market history chart and measured seven-day change when enough history exists.
-- [x] Exact profit, fees, margin, multiplication and stack/bulk calculations.
+- [x] Exact profit, fees and margin; four-operation quick calculator; separate stack/bulk totals.
 - [x] Inventory valuation with unpriced items kept separate.
-- [x] Configurable price-ceiling alerts and local notifications.
+- [x] Configurable price-ceiling alerts and local notifications on newly saved quotes (no background polling).
 - [x] Read-only DonutSMP Auction House query integration.
 - [x] Strict generic /worth candidate parsing with player confirmation before saving.
 - [x] Optional read-only custom economy HUD.
@@ -34,7 +34,7 @@
 
 ## Searchable feature directory and utilities
 - [x] Search-first grouped tile directory with adaptive columns and scrolling.
-- [x] Per-tile ON/OFF state and right-click toggle interaction.
+- [x] Per-tile ON/OFF state and right-click toggle interaction, including independent calculator pages.
 - [x] Streamer auction tracker and free-entry giveaway roster.
 - [x] Local stream-alert composer and manual donation ledger.
 - [x] Phrase alerts, opt-in phrase hiding, local second-chat history and sensitive-command warnings.
