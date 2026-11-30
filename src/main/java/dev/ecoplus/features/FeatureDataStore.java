@@ -27,6 +27,7 @@ public final class FeatureDataStore {
     public boolean secondChatEnabled = false;
     public boolean farmingSessionActive = false;
     public boolean auctionActive = false;
+    public long auctionStartedAtEpochMillis = 0;
     public boolean giveawayOpen = false;
     public boolean economyHudEnabled = false;
     public boolean durabilityWarningsEnabled = false;
@@ -54,6 +55,8 @@ public final class FeatureDataStore {
     public List<String> tasks = new ArrayList<>();
     public List<String> blockedWords = new ArrayList<>();
     public List<String> giveawayParticipants = new ArrayList<>();
+    /** timestamp|bidder|amount for manually verified auction bids. */
+    public List<String> auctionBids = new ArrayList<>();
     public List<String> recentAlerts = new ArrayList<>();
     public List<String> recentChatMessages = new ArrayList<>();
     public List<String> minuteTestResults = new ArrayList<>();
@@ -210,6 +213,7 @@ public final class FeatureDataStore {
         minuteTestResults.add(0, java.time.Instant.ofEpochMilli(nowEpochMillis)
                 + " | 60s active session: " + earned.toPlainString() + " revenue, " + items + " items");
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
+        while (auctionBids.size() > 100) auctionBids.remove(auctionBids.size() - 1);
         while (farmingPayoutEvents.size() > 2000) farmingPayoutEvents.remove(farmingPayoutEvents.size() - 1);
         minuteTestActive = false;
         minuteTestStartedAtEpochMillis = 0;
@@ -234,6 +238,7 @@ public final class FeatureDataStore {
         if (recentAlerts == null) recentAlerts = new ArrayList<>();
         if (recentChatMessages == null) recentChatMessages = new ArrayList<>();
         if (minuteTestResults == null) minuteTestResults = new ArrayList<>();
+        if (auctionBids == null) auctionBids = new ArrayList<>();
         if (farmingPayoutEvents == null) farmingPayoutEvents = new ArrayList<>();
         if (donationHistory == null) donationHistory = new ArrayList<>();
         if (reminders == null) reminders = new ArrayList<>();
@@ -257,6 +262,7 @@ public final class FeatureDataStore {
         while (recentAlerts.size() > 50) recentAlerts.remove(0);
         while (recentChatMessages.size() > 100) recentChatMessages.remove(0);
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
+        while (farmingPayoutEvents.size() > 2000) farmingPayoutEvents.remove(farmingPayoutEvents.size() - 1);
         while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
         while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
         while (waypoints.size() > 100) waypoints.remove(0);
