@@ -1,0 +1,228 @@
+package dev.ecoplus.screens;
+
+import dev.ecoplus.economy.EconomyWorkspace;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** Economy workspace for sourced price records, comparison, calculators and inventory valuation. */
+public final class EconomyScreen extends Screen {
+    private static final int PANEL = 0xF20B111A;
+    private static final int SURFACE = 0xFF141F2B;
+    private static final int BORDER = 0xFF29394A;
+    private static final int TEXT = 0xFFEAF1F8;
+    private static final int MUTED = 0xFF9BAABD;
+    private static final int ACCENT = 0xFF63C7B2;
+    private static final int WARN = 0xFFFFC779;
+
+    private enum Page { MARKET, CALCULATOR, INVENTORY }
+    private final Screen parent;
+    private final EconomyWorkspace workspace = EconomyWorkspace.get();
+    private Page page = Page.MARKET;
+    private int left, top, panelWidth, panelHeight;
+    private EditBox[] fields = new EditBox[6];
+    private String notice = "Prices are local records unless a verified server source is shown.";
+
+    public EconomyScreen(Screen parent) {
+        super(Component.literal("ECO+ Economy"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        clearWidgets();
+        fields = new EditBox[6];
+        panelWidth = Math.min(760, Math.max(280, width - 16));
+        panelHeight = Math.min(500, Math.max(220, height - 16));
+        left = (width - panelWidth) / 2;
+        top = (height - panelHeight) / 2;
+
+        addRenderableWidget(Button.builder(Component.literal("Market"), b -> open(Page.MARKET))
+                .bounds(left + 16, top + 48, 64, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Calculators"), b -> open(Page.CALCULATOR))
+                .bounds(left + 84, top + 48, 88, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Inventory"), b -> open(Page.INVENTORY))
+                .bounds(left + 176, top + 48, 76, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Close"), b -> minecraft.setScreen(parent))
+                .bounds(left + panelWidth - 76, top + panelHeight - 26, 60, 18).build());
+
+        switch (page) {
+            case MARKET -> initMarket();
+            case CALCULATOR -> initCalculators();
+            case INVENTORY -> initInventory();
+        }
+    }
+
+    private void open(Page next) {
+        page = next;
+        init();
+    }
+
+    private void initMarket() {
+        addField(0, "Item ID (e.g. minecraft:diamond)", 78, panelWidth - 36);
+        addField(1, "Display name", 108, panelWidth - 36);
+        addField(2, "Shop / source name", 138, panelWidth - 36);
+        addField(3, "Total price", 168, Math.max(100, (panelWidth - 48) / 2));
+        addField(4, "Quantity", 168, Math.max(100, (panelWidth - 48) / 2));
+        fields[4].setX(left + panelWidth / 2 + 2);
+        addField(5, "Source detail (manual / official API)", 198, panelWidth - 36);
+        addRenderableWidget(Button.builder(Component.literal("Save price record"), b -> recordQuote())
+                .bounds(left + 16, 228, 132, 20).build());
+        addField(0, "Search item history", 270, panelWidth - 36);
+        addRenderableWidget(Button.builder(Component.literal("Compare shops"), b -> showComparison())
+                .bounds(left + 16, 300, 120, 20).build());
+    }
+
+    private void recordQuote() {
+        try {
+            String id = value(0).toLowerCase(Locale.ROOT);
+            String name = value(1);
+            String shop = value(2);
+            BigDecimal total = new BigDecimal(value(3));
+            long quantity = Long.parseLong(value(4));
+            String source = value(5).isBlank() ? "User-entered" : value(5);
+            workspace.recordQuote(id, name, shop, total, quantity, source);
+            notice = "Saved sourced quote: " + total.toPlainString() + " for " + quantity + " item(s).";
+            init();
+        } catch (RuntimeException ex) {
+            notice = "Enter a valid item ID, name, source, non-negative price and positive quantity.";
+        }
+    }
+
+    private void showComparison() {
+        List<EconomyWorkspace.Quote> quotes = workspace.compareShops(value(0));
+        notice = quotes.isEmpty() ? "No recorded shop prices for that item."
+                : "Cheapest recorded shop: " + quotes.get(0).shop() + " at "
+                + quotes.get(0).unitPrice().toPlainString() + " per item. " + quotes.size()
+                + " shop quote(s) compared.";
+    }
+
+    private void initCalculators() {
+        addField(0, "Buy unit price", 88, Math.max(100, (panelWidth - 48) / 2));
+        addField(1, "Sell unit price", 118, Math.max(100, (panelWidth - 48) / 2));
+        addField(2, "Quantity", 148, Math.max(100, (panelWidth - 48) / 2));
+        addField(3, "Fee percent (0 if none)", 178, Math.max(100, (panelWidth - 48) / 2));
+        addRenderableWidget(Button.builder(Component.literal("Calculate profit"), b -> calculateProfit())
+                .bounds(left + 16, 210, 130, 20).build());
+        addField(4, "Unit price for stack calculator", 260, panelWidth - 36);
+        addField(5, "Stacks (64 each) + extra items (e.g. 2+5)", 290, panelWidth - 36);
+        addRenderableWidget(Button.builder(Component.literal("Calculate bulk total"), b -> calculateBulk())
+                .bounds(left + 16, 320, 142, 20).build());
+    }
+
+    private void calculateProfit() {
+        try {
+            var result = EconomyWorkspace.calculateProfit(new BigDecimal(value(0)),
+                    new BigDecimal(value(1)), Long.parseLong(value(2)), new BigDecimal(value(3)));
+            notice = "Profit " + result.profit().toPlainString() + " | fees "
+                    + result.fee().toPlainString() + " | margin " + result.marginPercent().toPlainString() + "%";
+        } catch (RuntimeException ex) {
+            notice = "Enter valid prices, quantity and a fee percentage from 0 to 100.";
+        }
+    }
+
+    private void calculateBulk() {
+        try {
+            String[] counts = value(5).replace(" ", "").split("\\+", -1);
+            if (counts.length != 2) throw new IllegalArgumentException();
+            BigDecimal total = EconomyWorkspace.stackTotal(new BigDecimal(value(4)),
+                    Long.parseLong(counts[0]), Long.parseLong(counts[1]));
+            notice = "Bulk total: " + total.toPlainString();
+        } catch (RuntimeException ex) {
+            notice = "Enter stack counts as stacks+extra items, for example 2+5.";
+        }
+    }
+
+    private void initInventory() {
+        addRenderableWidget(Button.builder(Component.literal("Value current inventory"), b -> valueInventory())
+                .bounds(left + 16, top + 86, 190, 22).build());
+    }
+
+    private void valueInventory() {
+        if (minecraft == null || minecraft.player == null) {
+            notice = "Join a world before valuing your inventory.";
+            return;
+        }
+        Map<String, Long> quantities = new LinkedHashMap<>();
+        var inventory = minecraft.player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            var stack = inventory.getItem(i);
+            if (stack.isEmpty()) continue;
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            quantities.merge(id, (long) stack.getCount(), Math::addExact);
+        }
+        try {
+            var result = workspace.valueInventory(quantities);
+            notice = "Known value: " + result.knownValue().toPlainString() + " across "
+                    + result.knownItems() + " priced items. Unpriced item types: "
+                    + result.unpricedItems().size() + ".";
+        } catch (RuntimeException ex) {
+            notice = "Inventory valuation failed: " + ex.getMessage();
+        }
+    }
+
+    private void addField(int index, String hint, int y, int fieldWidth) {
+        EditBox box = addRenderableWidget(new EditBox(font, left + 18, y,
+                Math.max(100, Math.min(fieldWidth, panelWidth - 36)), 20, Component.literal(hint)));
+        box.setMaxLength(120);
+        box.setHint(Component.literal(hint));
+        fields[index] = box;
+    }
+
+    private String value(int index) {
+        return fields[index] == null ? "" : fields[index].getValue().trim();
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(left, top, left + panelWidth, top + panelHeight, PANEL);
+        graphics.fill(left, top, left + panelWidth, top + 3, ACCENT);
+        graphics.fill(left + 16, top + 42, left + panelWidth - 16, top + 43, BORDER);
+        graphics.drawString(font, "ECO+  /  ECONOMY WORKSPACE", left + 16, top + 16, TEXT);
+        graphics.drawString(font, switch (page) {
+            case MARKET -> "Price tracker · searchable records · shop comparison · market history";
+            case CALCULATOR -> "Profit, fees, stack and bulk calculations";
+            case INVENTORY -> "Inventory value uses recorded prices only";
+        }, left + 16, top + 32, MUTED);
+        if (page == Page.MARKET) {
+            graphics.drawString(font, "Recent price history", left + 16, top + 344, ACCENT);
+            List<EconomyWorkspace.Quote> history = workspace.history(value(0));
+            for (int i = 0; i < Math.min(5, history.size()); i++) {
+                var quote = history.get(i);
+                graphics.drawString(font, quote.displayName() + " · " + quote.shop() + " · "
+                        + quote.unitPrice().toPlainString() + "/item · " + quote.observedAt(),
+                        left + 16, top + 362 + i * 13, MUTED);
+            }
+            if (history.isEmpty()) graphics.drawString(font, "No saved price records yet.",
+                    left + 16, top + 362, MUTED);
+        } else if (page == Page.INVENTORY) {
+            graphics.drawString(font, "Unpriced items are excluded, not counted as zero.",
+                    left + 16, top + 126, WARN);
+            graphics.drawString(font, "Record verified prices in Market to improve coverage.",
+                    left + 16, top + 144, MUTED);
+        }
+        graphics.drawString(font, notice, left + 16, top + panelHeight - 42,
+                notice.startsWith("Enter") || notice.startsWith("Inventory valuation failed") ? WARN : MUTED);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
