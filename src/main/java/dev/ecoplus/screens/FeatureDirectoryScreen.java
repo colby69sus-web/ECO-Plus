@@ -48,7 +48,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("STREAMER", "Stream alerts", "Compose and keep local alert messages", "LIMITED", "streamer-alerts"),
             new Tile("STREAMER", "Donations ledger", "Track manually verified incoming payments", "READY", "donations"),
             new Tile("FARMING", "Session statistics", "Verified payouts, items and revenue per hour", "LIMITED", "farming"),
-            new Tile("FARMING", "Minute test", "Save a 60-second verified payout sample", "READY", "farming"),
+            new Tile("FARMING", "Minute test", "Save a 60-second verified payout sample", "READY", "farming-minute"),
             new Tile("FARMING", "Sell macro", "Not included: automated inventory selling", "NOT INCLUDED", ""),
             new Tile("CHAT & SAFETY", "Phrase alerts", "Highlight words and phrases in visible chat", "READY", "chat-rules"),
             new Tile("CHAT & SAFETY", "TPA & payment warnings", "Warn about outgoing sensitive commands", "LIMITED", "chat-rules"),
@@ -291,6 +291,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "donations" -> new DonationLedgerScreen(this);
             case "hud" -> new EconomyHudSettingsScreen(this);
             case "streamer", "streamer-auction" -> new FeatureHubScreen(this, "STREAMER", "auction");
+            case "farming-minute" -> new FeatureHubScreen(this, "FARMING", "minute");
             case "streamer-giveaway" -> new FeatureHubScreen(this, "STREAMER", "giveaway");
             case "streamer-alerts" -> new FeatureHubScreen(this, "STREAMER", "alerts");
             case "chat", "chat-rules" -> new FeatureHubScreen(this, "CHAT", "rules");
