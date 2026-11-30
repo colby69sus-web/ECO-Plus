@@ -3,6 +3,7 @@ package dev.ecoplus.ai;
 import dev.ecoplus.awareness.GameContextSnapshot;
 import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.economy.EconomyEvidenceStore;
+import dev.ecoplus.features.FeatureDataStore;
 import dev.ecoplus.integration.DonutMarketQuery;
 import dev.ecoplus.integration.DonutSmpApiClient;
 import dev.ecoplus.integration.ServerAdapter;
@@ -180,6 +181,11 @@ public final class AssistantService {
         var query = DonutMarketQuery.parse(question);
         if (query.isEmpty()) {
             return CompletableFuture.completedFuture("");
+        }
+        if (!FeatureDataStore.get().isFeatureEnabled("market-prices")) {
+            return CompletableFuture.completedFuture(
+                    "Live Auction House lookups are disabled in the ECO+ feature directory."
+            );
         }
 
         if (!api.hasApiKey()) {
