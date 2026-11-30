@@ -39,6 +39,9 @@ public final class FeatureHubScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        primary = null;
+        secondary = null;
+        tertiary = null;
         panelWidth = Math.min(820, Math.max(300, width - 24));
         panelHeight = Math.min(560, Math.max(260, height - 24));
         left = (width - panelWidth) / 2;
@@ -64,10 +67,10 @@ public final class FeatureHubScreen extends Screen {
 
         switch (page) {
             case HOME -> initHome();
-            case STREAMER -> initStreamer();
-            case CHAT -> initChat();
-            case EXTRAS -> initExtras();
-            case FARMING -> initFarming();
+            case STREAMER -> { addModuleToggle("Streamer tools", data.streamerEnabled, 0); initStreamer(); }
+            case CHAT -> { addModuleToggle("Chat safety", data.chatSafetyEnabled, 1); initChat(); }
+            case EXTRAS -> { addModuleToggle("Extras", data.extrasEnabled, 2); initExtras(); }
+            case FARMING -> { addModuleToggle("Farming", data.farmingEnabled, 3); initFarming(); }
         }
 
         addRenderableWidget(Button.builder(Component.literal("Close"),
@@ -78,6 +81,22 @@ public final class FeatureHubScreen extends Screen {
     private void navigate(Page next) {
         page = next;
         init();
+    }
+
+    private void addModuleToggle(String label, boolean enabled, int module) {
+        addRenderableWidget(Button.builder(
+                Component.literal(label + ": " + (enabled ? "ON" : "OFF")),
+                button -> {
+                    switch (module) {
+                        case 0 -> data.streamerEnabled = !data.streamerEnabled;
+                        case 1 -> data.chatSafetyEnabled = !data.chatSafetyEnabled;
+                        case 2 -> data.extrasEnabled = !data.extrasEnabled;
+                        case 3 -> data.farmingEnabled = !data.farmingEnabled;
+                        default -> { }
+                    }
+                    save("Module preference updated.");
+                    init();
+                }).bounds(left + panelWidth - 178, top + 100, 160, 20).build());
     }
 
     private void initHome() {
@@ -97,8 +116,8 @@ public final class FeatureHubScreen extends Screen {
 
     private void addCardButton(String title, String description, Page target,
                                int x, int y, int w, int h) {
-        addRenderableWidget(Button.builder(Component.literal(title + "  →"), b -> navigate(target))
-                .bounds(x, y, w, h).build());
+        addRenderableWidget(Button.builder(Component.literal("Open  →"), b -> navigate(target))
+                .bounds(x + w - 88, y + h - 28, 76, 20).build());
     }
 
     private void initExtras() {
@@ -356,10 +375,10 @@ public final class FeatureHubScreen extends Screen {
                         ? data.auctionItem + " · current bid " + data.auctionCurrentBid.toPlainString()
                         + " · " + data.auctionHighestBidder
                         : "No active auction.", y + 258);
-                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 310);
+                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 272);
                 drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
-                        + data.giveawayParticipants.size() + " participants", y + 332);
-                drawLine(graphics, "Alerts are local notes; no external donation account is connected.", y + 354);
+                        + data.giveawayParticipants.size() + " participants", y + 292);
+                drawLine(graphics, "Alerts are local notes; no external donation account is connected.", y + 312);
             }
             default -> { }
         }
