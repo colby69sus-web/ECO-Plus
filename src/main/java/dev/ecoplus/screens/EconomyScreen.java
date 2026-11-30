@@ -32,12 +32,13 @@ public final class EconomyScreen extends Screen {
     private static final int ACCENT = 0xFF63C7B2;
     private static final int WARN = 0xFFFFC779;
 
-    private enum Page { MARKET, CALCULATOR, INVENTORY, ALERTS, COMPARISON }
+    private enum Page { MARKET, HISTORY, CALCULATOR, INVENTORY, ALERTS, COMPARISON }
     private final Screen parent;
     private final String initialSearch;
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
     private Page page = Page.MARKET;
     private int left, top, panelWidth, panelHeight;
+    private int historyScroll = 0;
     private float verticalScale = 1.0f;
 
     private int sy(int value) {
@@ -69,6 +70,7 @@ public final class EconomyScreen extends Screen {
             case "inventory" -> Page.INVENTORY;
             case "alerts" -> Page.ALERTS;
             case "comparison" -> Page.COMPARISON;
+            case "history", "database" -> Page.HISTORY;
             default -> Page.MARKET;
         };
     }
@@ -83,10 +85,10 @@ public final class EconomyScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
-        String[] navLabels = {"Market", "Calc", "Value", "Pings"};
-        Page[] navPages = {Page.MARKET, Page.CALCULATOR, Page.INVENTORY, Page.ALERTS};
+        String[] navLabels = {"Market", "History", "Calc", "Value", "Pings"};
+        Page[] navPages = {Page.MARKET, Page.HISTORY, Page.CALCULATOR, Page.INVENTORY, Page.ALERTS};
         int navGap = 4;
-        int navWidth = (panelWidth - 32 - navGap * 3) / 4;
+        int navWidth = (panelWidth - 32 - navGap * 4) / 5;
         for (int index = 0; index < navLabels.length; index++) {
             final Page target = navPages[index];
             addRenderableWidget(Button.builder(Component.literal(navLabels[index]), b -> open(target))
@@ -97,6 +99,7 @@ public final class EconomyScreen extends Screen {
 
         switch (page) {
             case MARKET -> initMarket();
+            case HISTORY -> initHistory();
             case CALCULATOR -> initCalculators();
             case INVENTORY -> initInventory();
             case ALERTS -> initAlerts();
@@ -153,6 +156,12 @@ public final class EconomyScreen extends Screen {
             return;
         }
         minecraft.setScreen(new EconomyScreen(this, "comparison", item));
+    }
+
+    private void initHistory() {
+        addField(0, "Search item database and price history", 86, panelWidth - 36);
+        if (!initialSearch.isBlank()) fields[0].setValue(initialSearch);
+        fields[0].setResponder(value -> historyScroll = 0);
     }
 
     private void initCalculators() {
@@ -401,7 +410,8 @@ public final class EconomyScreen extends Screen {
         graphics.fill(left + 16, top + 42, left + panelWidth - 16, top + 43, BORDER);
         graphics.drawString(font, "ECO+  /  ECONOMY WORKSPACE", left + 16, top + 16, TEXT);
         graphics.drawString(font, switch (page) {
-            case MARKET -> "Price tracker · searchable records · shop comparison · market history";
+            case MARKET -> "Price tracker · save quotes or fetch read-only DonutSMP listings";
+            case HISTORY -> "Search saved items, latest prices and recorded price movement";
             case CALCULATOR -> "Profit, fees, stack and bulk calculations";
             case INVENTORY -> "Inventory value uses recorded prices only";
             case ALERTS -> "Price pings · set a maximum price per item";
@@ -483,6 +493,78 @@ public final class EconomyScreen extends Screen {
             graphics.drawString(font, "Saved records: " + workspace.quoteCount()
                     + " · Increase window height to view history and comparison charts.",
                     left + 16, top + sy(184), MUTED);
+        } else if (page == Page.HISTORY) {
+            List<EconomyWorkspace.Quote> items = workspace.latestQuotes(value(0), 100);
+            List<EconomyWorkspace.Quote> matchingHistory = workspace.history(value(0));
+            graphics.drawString(font, "ITEM DATABASE · " + workspace.searchItems(value(0)).size()
+                    + " MATCHING ITEM(S)", left + 16, top + sy(126), ACCENT);
+            int visible = Math.max(1, Math.min(14, (panelHeight - sy(166)) / Math.max(12, sy(16))));
+            int maxScroll = Math.max(0, items.size() - visible);
+            historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
+            if (items.isEmpty()) {
+                graphics.drawString(font, "No saved prices match this search. Add a quote in Market first.",
+                        left + 16, top + sy(150), MUTED);
+            }
+            for (int i = 0; i < Math.min(visible, items.size() - historyScroll); i++) {
+                var quote = items.get(i + historyScroll);
+                String line = quote.displayName() + " · " + quote.unitPrice().toPlainString()
+                        + "/item · " + quote.shop() + " · " + quote.source();
+                int maxWidth = panelWidth >= 560 ? panelWidth - 244 : panelWidth - 36;
+                graphics.drawString(font, fitText(line, maxWidth),
+                        left + 16, top + sy(150 + i * 16), i == 0 ? ACCENT : MUTED);
+            }
+            if (maxScroll > 0) {
+                graphics.drawString(font, "Scroll for more · " + (historyScroll + 1) + "–"
+                        + Math.min(items.size(), historyScroll + visible) + " of " + items.size(),
+                        left + 16, top + panelHeight - sy(64), MUTED);
+            }
+            if (panelWidth >= 560 && !matchingHistory.isEmpty()) {
+                String selectedItem = matchingHistory.get(0).itemId();
+                List<EconomyWorkspace.Quote> series = workspace.history(selectedItem).stream()
+                        .sorted(Comparator.comparing(q -> {
+                            try { return Instant.parse(q.observedAt()); }
+                            catch (RuntimeException ex) { return Instant.EPOCH; }
+                        })).limit(80).toList();
+                if (series.size() >= 2) {
+                    int chartX = left + panelWidth - 206;
+                    int chartY = top + sy(150);
+                    int chartWidth = 184;
+                    int chartHeight = Math.max(56, sy(90));
+                    BigDecimal min = series.stream().map(EconomyWorkspace.Quote::unitPrice)
+                            .min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+                    BigDecimal max = series.stream().map(EconomyWorkspace.Quote::unitPrice)
+                            .max(BigDecimal::compareTo).orElse(BigDecimal.ONE);
+                    graphics.drawString(font, fitText("PRICE HISTORY · " + series.get(0).displayName(), 184),
+                            chartX, chartY - 16, ACCENT);
+                    graphics.fill(chartX, chartY, chartX + chartWidth, chartY + chartHeight, SURFACE);
+                    int previousX = -1;
+                    int previousY = -1;
+                    for (int i = 0; i < series.size(); i++) {
+                        double range = max.subtract(min).doubleValue();
+                        double ratio = range <= 0 ? 0.5
+                                : (series.get(i).unitPrice().subtract(min).doubleValue() / range);
+                        int pointX = chartX + 4 + (chartWidth - 8) * i / Math.max(1, series.size() - 1);
+                        int pointY = chartY + chartHeight - 6 - (int) Math.round(ratio * (chartHeight - 12));
+                        if (previousX >= 0) {
+                            int steps = Math.max(Math.abs(pointX - previousX), Math.abs(pointY - previousY));
+                            for (int step = 0; step <= steps; step++) {
+                                int px = previousX + (pointX - previousX) * step / Math.max(1, steps);
+                                int py = previousY + (pointY - previousY) * step / Math.max(1, steps);
+                                graphics.fill(px, py, px + 2, py + 2, ACCENT);
+                            }
+                        }
+                        previousX = pointX;
+                        previousY = pointY;
+                    }
+                    workspace.changeOverSevenDays(selectedItem).ifPresentOrElse(
+                            change -> graphics.drawString(font, "7d change: "
+                                    + (change.signum() > 0 ? "+" : "")
+                                    + change.toPlainString() + "%", chartX, chartY + chartHeight + 8, MUTED),
+                            () -> graphics.drawString(font, "7d change: not enough history",
+                                    chartX, chartY + chartHeight + 8, MUTED)
+                    );
+                }
+            }
         } else if (page == Page.ALERTS) {
             List<EconomyWorkspace.PriceAlert> alerts = workspace.priceAlerts();
             graphics.drawString(font, "SAVED PRICE PINGS (" + alerts.size() + ")", left + 16, top + sy(192), ACCENT);
@@ -550,6 +632,20 @@ public final class EconomyScreen extends Screen {
         graphics.drawString(font, notice, left + 16, top + panelHeight - 42,
                 notice.startsWith("Enter") || notice.startsWith("Inventory valuation failed") ? WARN : MUTED);
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (page == Page.HISTORY && mouseX >= left && mouseX <= left + panelWidth
+                && mouseY >= top + sy(120) && mouseY <= top + panelHeight - sy(48)) {
+            List<EconomyWorkspace.Quote> items = workspace.latestQuotes(value(0), 100);
+            int visible = Math.max(1, Math.min(14, (panelHeight - sy(166)) / Math.max(12, sy(16))));
+            int maxScroll = Math.max(0, items.size() - visible);
+            historyScroll = Math.max(0, Math.min(maxScroll,
+                    historyScroll - (int) Math.signum(verticalAmount) * 3));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
