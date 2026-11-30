@@ -39,6 +39,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
             new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "calculator"),
             new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "READY", "alerts"),
+            new Tile("TRADING & ECONOMY", "Worth import", "Review parsed server output before saving prices", "LIMITED", "worth"),
             new Tile("TRADING & ECONOMY", "Custom economy HUD", "Moveable saved-price and farming overlay", "READY", "hud"),
             new Tile("TRADING & ECONOMY", "Spawner prices", "Search saved quotes and DonutSMP AH listings", "LIMITED", "spawners"),
             new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer"),
@@ -243,6 +244,7 @@ public final class FeatureDirectoryScreen extends Screen {
         Screen next = switch (tile.destination()) {
             case "economy" -> new EconomyScreen(this);
             case "spawners" -> new EconomyScreen(this, "market", "spawner");
+            case "worth" -> new WorthImportScreen(this);
             case "calculator" -> new EconomyScreen(this, "calculator");
             case "inventory" -> new EconomyScreen(this, "inventory");
             case "alerts" -> new EconomyScreen(this, "alerts");
