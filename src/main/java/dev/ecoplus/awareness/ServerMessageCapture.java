@@ -1,0 +1,37 @@
+package dev.ecoplus.awareness;
+
+import dev.ecoplus.economy.EconomyEvidenceStore;
+import dev.ecoplus.integration.ServerAdapter;
+import dev.ecoplus.integration.ServerAdapterRegistry;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+
+public final class ServerMessageCapture {
+    private static boolean registered;
+
+    private ServerMessageCapture() {
+    }
+
+    public static synchronized void register() {
+        if (registered) return;
+        registered = true;
+
+        ClientSendMessageEvents.COMMAND.register(command -> {
+            ServerAdapter adapter = ServerAdapterRegistry.selected();
+            if (adapter.supports(command)) {
+                EconomyEvidenceStore.recordCommand(command);
+            }
+        });
+
+        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
+                EconomyEvidenceStore.recordServerMessage(
+                        message.getString(),
+                        overlay ? "server action bar" : "server message"
+                )
+        );
+
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) ->
+                EconomyEvidenceStore.recordServerMessage(message.getString(), "visible chat")
+        );
+    }
+}

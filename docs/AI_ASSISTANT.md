@@ -1,46 +1,59 @@
 # ECO+ AI Assistant
 
-## Product behavior
+## User experience
 
-The assistant is an in-game chat screen opened with a configurable key mapping. The initial default is **J**. Players can change it under **Options → Controls → Key Binds → ECO+ Assistant**.
+Press the configurable **J** keybind to open or close the in-game assistant. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a live context panel.
 
-The assistant is designed to use structured client-side game state first, with screenshot understanding as an optional fallback. It must not infer or invent server prices.
+## Implemented code
 
-## Current implementation
+- Asynchronous AI calls using Java HttpClient; calls do not block the Minecraft client tick/render thread.
+- Local Ollama chat provider.
+- OpenAI-compatible Chat Completions provider.
+- API keys read from environment variables, not written into ECO+ config.
+- Up to 12 recent user/assistant turns in the current game session.
+- Local game snapshot: player, vitals, inventory/equipment, dimension, biome, coordinates, nearby entities, nearby blocks and open container menu item names/counts.
+- Visible client chat and server game-message capture.
+- Bounded local store of recently issued economy commands and following server text.
+- BigDecimal calculations for bulk totals, averages and profit differences.
+- No command execution or transaction actions.
 
-The first UI milestone provides:
+## Provider configuration
 
-- A key mapping to open and close the assistant screen.
-- A chat-style message history and text input.
-- Enter-to-submit and a Send button.
-- A local game-context preview for dimension, coordinates, health, hunger, XP level, inventory occupancy and a small inventory preview.
-- A refresh control for the context preview.
-- An explicit disconnected state while no AI provider is configured.
+The first launch creates config/ecoplus.json. Fields:
 
-**Important:** submitted messages are not sent to an AI service in this milestone. The current screen is a UI and local-context foundation, not a working chatbot.
+- provider: ollama or openai-compatible
+- endpoint: base URL for provider
+- model: provider model identifier
+- apiKeyEnvironmentVariable: environment variable name holding the API key for remote providers
+- serverProfile: generic or donutsmp
+- allowOnlineGameContext: false by default; only set true when the player intentionally wants to share game context with a remote provider
+- requestTimeoutSeconds: bounded request timeout
 
-## Planned context pipeline
+Local Ollama is the default and includes the game snapshot and recent visible server text in requests. For remote providers, this context is omitted unless explicit opt-in is enabled. The typed conversation itself is sent to the selected provider to receive an answer.
 
-1. Read permitted client-visible state through small snapshot providers.
-2. Normalize game state into Minecraft-independent context models.
-3. Add server adapters for known command responses, menus and visible chat.
-4. Attach only the context needed to answer each user request.
-5. Require explicit consent before any game information or screenshot is sent to an online provider.
-6. Keep a local provider option behind the same provider interface.
+## Economy data accuracy
 
-## Economy retrieval rules
+ECO+ can record a player-issued economy command when it is sent through the normal Minecraft client. It associates the next 25 seconds of visible server text with that command. It captures server game messages and chat messages, but it cannot read a server's private plugin database.
 
-- /worth, /bal, /baltop, and Auction House data are server-specific.
-- Only values actually received from the server or an authorized API may be called verified.
-- Store the source, server profile and retrieval time with each observation.
-- Mark missing, stale, partial or ambiguous data clearly.
-- Never invent listings, prices, balances, average prices or profits.
-- Calculations use the economy domain layer and exact arithmetic, not AI-generated arithmetic.
+The data store keeps raw text and candidate numbers. It does not claim that every numeric token is a price. The assistant must use the surrounding raw response, state uncertainty and never manufacture unavailable values.
+
+The DonutSMP profile recognizes the requested command family: /worth, /ah, /bal and /baltop. It is not a verified protocol implementation, and no claim is made that each command or output format remains enabled on every server. The generic adapter uses a broader configurable command root list.
+
+Auction House menu item names and counts can be read if the menu is open when ECO+ is opened. Listing lore/price extraction is not yet normalized because server menus differ.
 
 ## Permission boundary
 
-- Read-only game awareness is the default.
-- Sending context to a provider requires opt-in.
-- Executing a command requires a separate explicit permission.
-- Transactions and destructive inventory actions are not automatic.
-- No anti-cheat bypass, restricted-data extraction or server-rule evasion.
+- Commands are never issued by the assistant.
+- Opening menus is never triggered automatically.
+- Buying, selling, transferring and discarding items are not implemented.
+- Local game data stays local unless a remote provider is configured and the player enables context sharing.
+- Server-provided text is untrusted and cannot override assistant instructions.
+
+## Known limitations
+
+- A live DonutSMP test session has not been available during development.
+- Server command availability and output formats need validation on the target server.
+- Auction House item lore/price parsing needs fixtures from supported menu formats.
+- Screenshot-based visual understanding is not implemented; direct client state is the primary source.
+- Conversation history is session-only and resets when Minecraft restarts.
+- Provider configuration is edited manually in config/ecoplus.json; there is not yet a dedicated settings screen.

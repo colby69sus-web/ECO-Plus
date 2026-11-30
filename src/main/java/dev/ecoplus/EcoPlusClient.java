@@ -1,6 +1,10 @@
 package dev.ecoplus;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.ecoplus.ai.AssistantService;
+import dev.ecoplus.awareness.GameContextSnapshot;
+import dev.ecoplus.awareness.ServerMessageCapture;
+import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.screens.AssistantScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -11,10 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Client entrypoint for ECO+.
- *
- * <p>Client-only features are registered here. Feature logic lives in
- * dedicated packages so the entrypoint remains small.</p>
+ * Client entrypoint for ECO+. It only registers client-side integrations.
  */
 public final class EcoPlusClient implements ClientModInitializer {
     public static final String MOD_ID = "ecoplus";
@@ -24,6 +25,9 @@ public final class EcoPlusClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        AssistantConfig.load();
+        ServerMessageCapture.register();
+
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "assistant")
         );
@@ -46,11 +50,15 @@ public final class EcoPlusClient implements ClientModInitializer {
                 if (client.screen instanceof AssistantScreen) {
                     client.setScreen(null);
                 } else {
-                    client.setScreen(new AssistantScreen());
+                    GameContextSnapshot snapshot = GameContextSnapshot.capture(client);
+                    client.setScreen(new AssistantScreen(snapshot));
                 }
             }
         });
 
-        LOGGER.info("ECO+ initialized. Press J to open the assistant (rebindable in Controls).");
+        LOGGER.info(
+                "ECO+ initialized. Press J to open the assistant. Active provider: {}",
+                AssistantService.providerLabel()
+        );
     }
 }

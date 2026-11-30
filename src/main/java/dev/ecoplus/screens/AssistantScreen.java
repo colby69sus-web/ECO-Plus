@@ -1,5 +1,7 @@
 package dev.ecoplus.screens;
 
+import dev.ecoplus.ai.AIMessage;
+import dev.ecoplus.ai.AssistantService;
 import dev.ecoplus.awareness.GameContextSnapshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -13,12 +15,11 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletionException;
 
 /**
- * First UI milestone for the ECO+ in-game assistant.
- *
- * <p>The chat surface is intentionally honest while no AI provider is
- * configured: submitted text stays on this screen and is not transmitted.</p>
+ * In-game ECO+ assistant chat. Provider requests run asynchronously so
+ * network/model latency never blocks Minecraft's render or tick thread.
  */
 public final class AssistantScreen extends Screen {
     private static final int PANEL_BACKGROUND = 0xF20B1018;
@@ -27,10 +28,13 @@ public final class AssistantScreen extends Screen {
     private static final int MUTED = 0xFF9BAABD;
     private static final int TEXT = 0xFFEAF1F8;
     private static final int ACCENT = 0xFF63C7B2;
+    private static final int WARNING = 0xFFFFC779;
+    private static final List<ChatMessage> HISTORY = new ArrayList<>();
 
-    private final List<ChatMessage> messages = new ArrayList<>();
     private EditBox messageInput;
     private GameContextSnapshot context;
+    private boolean waiting;
+    private String status = "Ready";
     private int panelX;
     private int panelY;
     private int panelWidth;
@@ -42,70 +46,76 @@ public final class AssistantScreen extends Screen {
     private int sidebarX;
     private int sidebarWidth;
 
-    public AssistantScreen() {
+    public AssistantScreen(GameContextSnapshot initialContext) {
         super(Component.literal("ECO+ Assistant"));
-        messages.add(new ChatMessage(
-                "ECO+",
-                "The assistant panel is ready. An AI provider has not been connected yet.",
-                false
-        ));
-        messages.add(new ChatMessage(
-                "SYSTEM",
-                "Your local game context is shown on the right. It is not sent anywhere.",
-                false
-        ));
-        context = GameContextSnapshot.capture(Minecraft.getInstance());
+        this.context = initialContext == null
+                ? GameContextSnapshot.capture(Minecraft.getInstance())
+                : initialContext;
+
+        if (HISTORY.isEmpty()) {
+            HISTORY.add(new ChatMessage(
+                    "ECO+",
+                    "Assistant online. Ask about your inventory, surroundings or server economy.",
+                    false
+            ));
+            HISTORY.add(new ChatMessage(
+                    "PRIVACY",
+                    "Local Ollama requests include game context. Online providers do not receive game context unless you opt in in config/ecoplus.json.",
+                    false
+            ));
+        }
     }
 
     @Override
     protected void init() {
-        panelWidth = Math.min(780, Math.max(280, width - 24));
-        panelHeight = Math.min(500, Math.max(220, height - 24));
+        panelWidth = Math.min(920, Math.max(300, width - 24));
+        panelHeight = Math.min(560, Math.max(240, height - 24));
         panelX = (width - panelWidth) / 2;
         panelY = (height - panelHeight) / 2;
 
-        sidebarWidth = panelWidth >= 620 ? 205 : 0;
+        sidebarWidth = panelWidth >= 700 ? 230 : 0;
         chatX = panelX + 18;
-        chatY = panelY + 74;
+        chatY = panelY + 76;
         chatWidth = panelWidth - (sidebarWidth > 0 ? sidebarWidth + 52 : 36);
 
-        int inputY = panelY + panelHeight - 43;
-        chatBottom = inputY - 12;
+        int inputY = panelY + panelHeight - 48;
+        chatBottom = inputY - 14;
 
         if (sidebarWidth > 0) {
             sidebarX = panelX + panelWidth - sidebarWidth - 16;
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Refresh"),
+                    Component.literal("Refresh context"),
                     button -> refreshContext()
-            ).bounds(sidebarX + sidebarWidth - 76, panelY + 78, 68, 18).build());
+            ).bounds(sidebarX + 8, panelY + panelHeight - 78, sidebarWidth - 16, 20).build());
         }
 
         messageInput = this.addRenderableWidget(new EditBox(
                 this.font,
                 panelX + 18,
                 inputY,
-                Math.max(110, panelWidth - 124),
-                24,
+                Math.max(130, panelWidth - 126),
+                28,
                 Component.literal("Message")
         ));
-        messageInput.setMaxLength(256);
-        messageInput.setHint(Component.literal("Ask about your world or economy..."));
+        messageInput.setMaxLength(1000);
+        messageInput.setHint(Component.literal("Ask ECO+ about your game..."));
         messageInput.setBordered(false);
-        messageInput.setSuggestion("Ask about your inventory, prices, or surroundings...");
         this.setInitialFocus(messageInput);
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("Send"),
                 button -> submitMessage()
-        ).bounds(panelX + panelWidth - 88, inputY, 70, 24).build());
+        ).bounds(panelX + panelWidth - 92, inputY, 74, 28).build());
     }
 
     private void refreshContext() {
-        context = GameContextSnapshot.capture(this.minecraft);
+        String previousScreen = context == null ? "In-game HUD" : context.observedScreen();
+        context = GameContextSnapshot.capture(this.minecraft, previousScreen);
+        status = "Game context refreshed";
     }
 
     private void submitMessage() {
-        if (messageInput == null) {
+        if (messageInput == null || waiting) {
             return;
         }
 
@@ -114,19 +124,68 @@ public final class AssistantScreen extends Screen {
             return;
         }
 
-        messages.add(new ChatMessage("YOU", text, true));
-        messages.add(new ChatMessage(
-                "ECO+ SYSTEM",
-                "No AI provider is configured yet. Your message was not sent to a service.",
-                false
-        ));
+        HISTORY.add(new ChatMessage("YOU", text, true));
+        trimHistory();
+        messageInput.setValue("");
+        waiting = true;
+        status = "Thinking with " + AssistantService.providerLabel();
 
-        while (messages.size() > 40) {
-            messages.remove(0);
+        List<AIMessage> conversation = HISTORY.stream()
+                .filter(message -> message.user() || message.assistant())
+                .map(message -> new AIMessage(
+                        message.user() ? "user" : "assistant",
+                        message.text()
+                ))
+                .toList();
+
+        Minecraft client = this.minecraft;
+        AssistantService.ask(text, context, conversation).whenComplete((answer, error) ->
+                client.execute(() -> {
+                    if (client.screen != this) {
+                        return;
+                    }
+
+                    waiting = false;
+                    if (error != null) {
+                        HISTORY.add(new ChatMessage(
+                                "ECO+ ERROR",
+                                readableError(error),
+                                false
+                        ));
+                        status = "Provider unavailable";
+                    } else {
+                        HISTORY.add(new ChatMessage("ECO+", answer, false, true));
+                        status = "Response received";
+                    }
+                    trimHistory();
+                    if (messageInput != null) {
+                        this.setInitialFocus(messageInput);
+                    }
+                })
+        );
+        this.setInitialFocus(messageInput);
+    }
+
+    private static String readableError(Throwable error) {
+        Throwable cause = error;
+        while ((cause instanceof CompletionException) && cause.getCause() != null) {
+            cause = cause.getCause();
         }
 
-        messageInput.setValue("");
-        this.setInitialFocus(messageInput);
+        String message = cause.getMessage();
+        if (message == null || message.isBlank()) {
+            return "The provider request failed. Check the ECO+ config and provider status.";
+        }
+        if (message.contains("localhost") || message.contains("ConnectException")) {
+            return "Could not connect to local Ollama. Start Ollama and check the endpoint/model in config/ecoplus.json.";
+        }
+        return message;
+    }
+
+    private static void trimHistory() {
+        while (HISTORY.size() > 60) {
+            HISTORY.remove(0);
+        }
     }
 
     @Override
@@ -147,22 +206,31 @@ public final class AssistantScreen extends Screen {
 
         graphics.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL_BACKGROUND);
         graphics.fill(panelX, panelY, panelX + panelWidth, panelY + 2, ACCENT);
-        graphics.fill(panelX, panelY + 56, panelX + panelWidth, panelY + 57, PANEL_BORDER);
+        graphics.fill(panelX, panelY + 58, panelX + panelWidth, panelY + 59, PANEL_BORDER);
 
         graphics.drawString(this.font, "ECO+  /  AI ASSISTANT", panelX + 18, panelY + 16, TEXT);
         graphics.drawString(
                 this.font,
-                "IN-GAME COMPANION  ·  READ-ONLY PREVIEW",
+                "GAME-AWARE CHAT  ·  READ-ONLY",
                 panelX + 18,
-                panelY + 34,
+                panelY + 36,
                 MUTED
+        );
+
+        String provider = AssistantService.providerLabel();
+        graphics.drawString(
+                this.font,
+                provider,
+                panelX + panelWidth - this.font.width(provider) - 18,
+                panelY + 17,
+                ACCENT
         );
         graphics.drawString(
                 this.font,
-                "AI NOT CONNECTED",
-                panelX + panelWidth - this.font.width("AI NOT CONNECTED") - 18,
-                panelY + 20,
-                0xFFFFC779
+                status,
+                panelX + panelWidth - this.font.width(status) - 18,
+                panelY + 35,
+                waiting ? WARNING : MUTED
         );
 
         graphics.fill(chatX, chatY, chatX + chatWidth, chatBottom, SURFACE);
@@ -171,38 +239,44 @@ public final class AssistantScreen extends Screen {
 
         if (sidebarWidth > 0) {
             int sideTop = panelY + 66;
-            int sideBottom = panelY + panelHeight - 56;
+            int sideBottom = panelY + panelHeight - 90;
             graphics.fill(sidebarX, sideTop, sidebarX + sidebarWidth, sideBottom, SURFACE);
             graphics.drawString(this.font, "LIVE GAME CONTEXT", sidebarX + 10, sideTop + 12, ACCENT);
 
             List<String> lines = context.displayLines();
-            int lineY = sideTop + 40;
+            int lineY = sideTop + 32;
             int maxY = sideBottom - 10;
+            graphics.enableScissor(sidebarX + 6, sideTop + 30,
+                    sidebarX + sidebarWidth - 6, sideBottom - 6);
             for (String line : lines) {
-                if (lineY > maxY) {
-                    break;
-                }
-
+                if (lineY > maxY) break;
                 List<FormattedCharSequence> wrapped = this.font.split(
                         Component.literal(line),
                         sidebarWidth - 20
                 );
                 for (FormattedCharSequence wrappedLine : wrapped) {
-                    if (lineY > maxY) {
-                        break;
-                    }
+                    if (lineY > maxY) break;
                     graphics.drawString(this.font, wrappedLine, sidebarX + 10, lineY, TEXT);
                     lineY += 11;
                 }
-                lineY += 3;
+                lineY += 2;
             }
+            graphics.disableScissor();
+
+            graphics.drawString(
+                    this.font,
+                    AssistantService.privacyLabel(),
+                    sidebarX + 10,
+                    sideBottom + 10,
+                    MUTED
+            );
         }
 
-        int inputY = panelY + panelHeight - 43;
-        graphics.fill(panelX + 16, inputY - 3, panelX + panelWidth - 100, inputY + 27, 0xFF111A24);
+        int inputY = panelY + panelHeight - 48;
+        graphics.fill(panelX + 16, inputY - 4, panelX + panelWidth - 104, inputY + 32, 0xFF111A24);
         graphics.drawString(
                 this.font,
-                "J opens this assistant · Change the key in Options > Controls",
+                "J opens/closes · Rebind in Options > Controls · No automatic commands or trades",
                 panelX + 18,
                 panelY + panelHeight - 13,
                 MUTED
@@ -214,12 +288,12 @@ public final class AssistantScreen extends Screen {
     private void renderMessages(GuiGraphics graphics) {
         int y = chatY + 32;
         int maxY = chatBottom - 10;
-        int start = Math.max(0, messages.size() - 10);
+        int start = Math.max(0, HISTORY.size() - 12);
 
         graphics.enableScissor(chatX + 6, chatY + 28, chatX + chatWidth - 6, chatBottom - 6);
-        for (int i = start; i < messages.size() && y < maxY; i++) {
-            ChatMessage message = messages.get(i);
-            int labelColor = message.user() ? ACCENT : MUTED;
+        for (int i = start; i < HISTORY.size() && y < maxY; i++) {
+            ChatMessage message = HISTORY.get(i);
+            int labelColor = message.user() ? ACCENT : message.assistant() ? TEXT : MUTED;
             graphics.drawString(this.font, message.sender(), chatX + 12, y, labelColor);
             y += 13;
 
@@ -229,9 +303,7 @@ public final class AssistantScreen extends Screen {
             );
             int renderedLines = 0;
             for (FormattedCharSequence line : wrapped) {
-                if (y > maxY || renderedLines >= 3) {
-                    break;
-                }
+                if (y > maxY || renderedLines >= 4) break;
                 graphics.drawString(this.font, line, chatX + 12, y, TEXT);
                 y += 11;
                 renderedLines++;
@@ -246,6 +318,9 @@ public final class AssistantScreen extends Screen {
         return false;
     }
 
-    private record ChatMessage(String sender, String text, boolean user) {
+    private record ChatMessage(String sender, String text, boolean user, boolean assistant) {
+        private ChatMessage(String sender, String text, boolean user) {
+            this(sender, text, user, false);
+        }
     }
 }
