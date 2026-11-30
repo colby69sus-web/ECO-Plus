@@ -6,6 +6,7 @@ import dev.ecoplus.awareness.GameContextSnapshot;
 import dev.ecoplus.awareness.ServerMessageCapture;
 import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.features.FeatureDataStore;
+import dev.ecoplus.extras.ReminderService;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import dev.ecoplus.hud.EconomyHudRenderer;
 import dev.ecoplus.screens.AssistantScreen;
@@ -72,6 +73,7 @@ public final class EcoPlusClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             FeatureDataStore.get().tickMinuteTest(System.currentTimeMillis());
+            ReminderService.tick(client, System.currentTimeMillis());
             while (openAssistantKey.consumeClick()) {
                 if (client.player == null || client.screen instanceof AssistantScreen
                         || client.screen instanceof ChatScreen) continue;
