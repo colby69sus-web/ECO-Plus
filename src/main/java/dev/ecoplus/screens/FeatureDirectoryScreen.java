@@ -36,7 +36,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("TRADING & ECONOMY", "Market prices", "Saved quotes, market history and item search", "READY", "economy"),
             new Tile("TRADING & ECONOMY", "Profit calculator", "Buy, sell, quantity, fees and margin", "READY", "calculator"),
             new Tile("TRADING & ECONOMY", "Shop comparison", "Compare latest saved quote per shop", "READY", "comparison"),
-            new Tile("TRADING & ECONOMY", "Item database", "Search the items you have price records for", "READY", "economy"),
+            new Tile("TRADING & ECONOMY", "Item database", "Search saved items, prices and recorded history", "READY", "database"),
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
             new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "calculator"),
             new Tile("TRADING & ECONOMY", "Price pings", "Notify when a tracked source reaches your limit", "READY", "alerts"),
@@ -282,6 +282,7 @@ public final class FeatureDirectoryScreen extends Screen {
         Screen next = switch (tile.destination()) {
             case "economy" -> new EconomyScreen(this);
             case "comparison" -> new EconomyScreen(this, "comparison");
+            case "database" -> new EconomyScreen(this, "history");
             case "spawners" -> new EconomyScreen(this, "market", "spawner");
             case "worth" -> new WorthImportScreen(this);
             case "sound" -> new SoundControlsScreen(this);
