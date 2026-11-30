@@ -243,6 +243,11 @@ public final class EconomyWorkspace {
         save();
     }
 
+    public synchronized void clearAllPriceAlerts() {
+        priceAlerts.clear();
+        save();
+    }
+
     private void triggerMatchingAlerts(Quote quote) {
         for (int index = 0; index < priceAlerts.size(); index++) {
             PriceAlert alert = priceAlerts.get(index);
@@ -252,6 +257,28 @@ public final class EconomyWorkspace {
                         alert.createdAt(), Instant.now().toString(), quote.unitPrice()));
             }
         }
+    }
+
+    /** Returns a measured seven-day change only when an older sample exists at or before the cutoff. */
+    public synchronized Optional<BigDecimal> changeOverSevenDays(String itemId) {
+        String id = normalizeQuery(itemId);
+        List<Quote> matching = quotes.stream().filter(q -> q.itemId().equals(id)).toList();
+        if (matching.size() < 2) return Optional.empty();
+        Instant cutoff = Instant.now().minusSeconds(7L * 24L * 60L * 60L);
+        Quote latestQuote = matching.get(0);
+        Quote baseline = matching.stream()
+                .filter(q -> {
+                    try {
+                        return !Instant.parse(q.observedAt()).isAfter(cutoff);
+                    } catch (RuntimeException ex) {
+                        return false;
+                    }
+                }).findFirst().orElse(null);
+        if (baseline == null || baseline.unitPrice().signum() == 0) return Optional.empty();
+        BigDecimal change = latestQuote.unitPrice().subtract(baseline.unitPrice())
+                .multiply(BigDecimal.valueOf(100))
+                .divide(baseline.unitPrice(), 2, RoundingMode.HALF_UP);
+        return Optional.of(change);
     }
 
     public synchronized void clearHistory() {
