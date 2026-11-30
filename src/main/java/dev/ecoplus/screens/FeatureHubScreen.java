@@ -36,9 +36,20 @@ public final class FeatureHubScreen extends Screen {
     private String notice = "Your settings and records stay on this device.";
 
     public FeatureHubScreen(Screen parent) {
+        this(parent, "HOME");
+    }
+
+    public FeatureHubScreen(Screen parent, String initialPage) {
         super(Component.literal("ECO+ Feature Hub"));
         this.parent = parent;
         this.data = FeatureDataStore.get();
+        this.page = switch (initialPage == null ? "HOME" : initialPage.toUpperCase(Locale.ROOT)) {
+            case "STREAMER" -> Page.STREAMER;
+            case "CHAT" -> Page.CHAT;
+            case "EXTRAS" -> Page.EXTRAS;
+            case "FARMING" -> Page.FARMING;
+            default -> Page.HOME;
+        };
     }
 
     @Override
