@@ -42,7 +42,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("STREAMER", "Auction tracker", "Record verified bids and follow the current lead", "LIMITED", "streamer"),
             new Tile("STREAMER", "Giveaway roster", "Free-entry participant list and local draw", "READY", "streamer"),
             new Tile("STREAMER", "Stream alerts", "Compose and keep local alert messages", "READY", "streamer"),
-            new Tile("STREAMER", "Donations ledger", "Track manually verified incoming payments", "IN DEVELOPMENT", ""),
+            new Tile("STREAMER", "Donations ledger", "Track manually verified incoming payments", "READY", "donations"),
             new Tile("FARMING", "Session statistics", "Verified payouts, items and revenue per hour", "LIMITED", "farming"),
             new Tile("FARMING", "Minute test", "Compare a timed farming sample", "IN DEVELOPMENT", ""),
             new Tile("FARMING", "Sell macro", "Not included: automated inventory selling", "NOT INCLUDED", ""),
@@ -233,6 +233,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "calculator" -> new EconomyScreen(this, "calculator");
             case "inventory" -> new EconomyScreen(this, "inventory");
             case "alerts" -> new EconomyScreen(this, "alerts");
+            case "donations" -> new DonationLedgerScreen(this);
             case "streamer" -> new FeatureHubScreen(this, "STREAMER");
             case "chat" -> new FeatureHubScreen(this, "CHAT");
             case "colour" -> new ColorCodeScreen(this);
