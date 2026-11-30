@@ -216,7 +216,8 @@ public final class EconomyScreen extends Screen {
     }
 
     private void announceNewPricePings(Set<String> previouslyTriggered) {
-        if (minecraft == null || minecraft.player == null) return;
+        if (minecraft == null || minecraft.player == null
+                || !dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("price-pings")) return;
         for (EconomyWorkspace.PriceAlert alert : workspace.priceAlerts()) {
             if (alert.triggered() && !previouslyTriggered.contains(alert.itemId())) {
                 minecraft.player.displayClientMessage(Component.literal(
