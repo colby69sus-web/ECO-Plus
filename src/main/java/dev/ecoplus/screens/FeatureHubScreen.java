@@ -91,7 +91,9 @@ public final class FeatureHubScreen extends Screen {
                 b -> minecraft.setScreen(new AssistantScreen(null)))
                 .bounds(left + panelWidth - 138, top + 12, 120, 20).build());
 
-        String[] labels = {"Overview", "Streamer", "Chat", "Extras", "Farming"};
+        String[] labels = panelWidth < 400
+                ? new String[]{"Home", "Stream", "Chat", "Extras", "Farm"}
+                : new String[]{"Overview", "Streamer", "Chat", "Extras", "Farming"};
         Page[] pages = {Page.HOME, Page.STREAMER, Page.CHAT, Page.EXTRAS, Page.FARMING};
         int tabGap = 4;
         int tabWidth = Math.max(44, (panelWidth - 36 - tabGap * 4) / 5);
@@ -329,7 +331,8 @@ public final class FeatureHubScreen extends Screen {
             data.toggleMinuteTest(System.currentTimeMillis());
             notice = data.minuteTestActive ? "60-second sample started." : "60-second sample cancelled.";
             init();
-        }).bounds(left + 154, bodyTop + sy(52), 132, 18).build());
+        }).bounds(left + 154, bodyTop + sy(52),
+                Math.max(96, panelWidth - 172), 18).build());
 
         addRenderableWidget(Button.builder(Component.literal("Reset totals"), b -> {
             if (data.minuteTestActive) data.cancelMinuteTest();
@@ -520,10 +523,25 @@ public final class FeatureHubScreen extends Screen {
                           String title, boolean enabled, String subtitle) {
         graphics.fill(x, y, x + w, y + h, SURFACE);
         graphics.fill(x, y, x + 2, y + h, enabled ? ACCENT : BORDER);
-        graphics.drawString(font, title, x + 12, y + 12, TEXT);
-        graphics.drawString(font, enabled ? "ENABLED" : "DISABLED", x + w - 76, y + 12,
-                enabled ? GOOD : MUTED);
-        graphics.drawString(font, subtitle, x + 12, y + 34, MUTED);
+        String safeTitle = fitCardText(title, w - 24);
+        graphics.drawString(font, safeTitle, x + 12, y + 8, TEXT);
+        if (h >= 58) {
+            graphics.drawString(font, fitCardText(subtitle, w - 24), x + 12, y + 27, MUTED);
+            graphics.drawString(font, enabled ? "ENABLED" : "DISABLED",
+                    x + w - 76, y + 43, enabled ? GOOD : MUTED);
+        } else {
+            graphics.drawString(font, enabled ? "ENABLED" : "DISABLED",
+                    x + 12, y + 25, enabled ? GOOD : MUTED);
+        }
+    }
+
+    private String fitCardText(String value, int maxWidth) {
+        if (font.width(value) <= maxWidth) return value;
+        String shortened = value;
+        while (shortened.length() > 3 && font.width(shortened + "...") > maxWidth) {
+            shortened = shortened.substring(0, shortened.length() - 1);
+        }
+        return shortened + "...";
     }
 
     private void renderPageDetails(GuiGraphics graphics) {
