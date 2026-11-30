@@ -46,8 +46,6 @@ public final class EconomyScreen extends Screen {
     }
     private EditBox[] fields = new EditBox[7];
     private String notice = "Prices are local records unless a verified server source is shown.";
-    private String comparisonItem = "";
-    private boolean showComparison;
     private boolean fetchingMarket;
     private EconomyWorkspace.InventoryResult inventoryResult;
     private List<EconomyWorkspace.Quote> comparisonQuotes = List.of();
@@ -177,6 +175,11 @@ public final class EconomyScreen extends Screen {
     }
 
     private void recordQuote() {
+        if (!dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("market-prices")
+                && !dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("spawner-prices")) {
+            notice = "Price recording is disabled in the feature directory.";
+            return;
+        }
         try {
             String id = value(0).toLowerCase(Locale.ROOT);
             String name = value(1);
@@ -195,6 +198,10 @@ public final class EconomyScreen extends Screen {
     }
 
     private void showComparison() {
+        if (!dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("shop-comparison")) {
+            notice = "Shop Comparison is disabled in the feature directory.";
+            return;
+        }
         String item = value(0);
         if (item.isBlank()) {
             notice = "Enter an item ID or name before comparing shops.";
@@ -366,6 +373,10 @@ public final class EconomyScreen extends Screen {
     }
 
     private void addPricePing() {
+        if (!dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("price-pings")) {
+            notice = "Price Pings are disabled in the feature directory.";
+            return;
+        }
         try {
             Set<String> previouslyTriggered = triggeredAlertIds();
             workspace.addPriceAlert(value(0), new BigDecimal(value(1)));
@@ -530,82 +541,27 @@ public final class EconomyScreen extends Screen {
             case ALERTS -> "Price pings · set a maximum price per item";
             case COMPARISON -> "Compare the latest saved quote from each source";
         }, left + 16, top + 32, MUTED);
-        if (page == Page.MARKET && panelHeight >= 480) {
-            graphics.drawString(font, "LATEST ITEM DATABASE MATCHES", left + 16, top + 344, ACCENT);
-            List<EconomyWorkspace.Quote> latestQuotes = workspace.latestQuotes(value(6), 6);
-            List<EconomyWorkspace.Quote> history = workspace.history(value(6));
-            for (int i = 0; i < latestQuotes.size(); i++) {
-                var quote = latestQuotes.get(i);
-                String historyLine = quote.displayName() + " · " + quote.unitPrice().toPlainString()
-                        + "/item · " + quote.shop();
-                graphics.drawString(font, fitText(historyLine, panelWidth - 244),
-                        left + 16, top + 362 + i * 13, MUTED);
-            }
-            if (latestQuotes.isEmpty()) graphics.drawString(font, "No saved price records yet.",
-                    left + 16, top + 362, MUTED);
-
-            graphics.drawString(font, "Database items: "
-                    + workspace.searchItems(value(6)).size(), left + 16, top + 443, MUTED);
-
-            if (panelWidth >= 560 && !history.isEmpty()) {
-                String chartItem = history.get(0).itemId();
-                List<EconomyWorkspace.Quote> series = workspace.history(chartItem).stream()
-                        .sorted(Comparator.comparing(q -> {
-                            try { return Instant.parse(q.observedAt()); }
-                            catch (RuntimeException ex) { return Instant.EPOCH; }
-                        })).toList();
-                if (series.size() >= 2) {
-                    int chartX = left + panelWidth - 206;
-                    int chartY = top + 348;
-                    int chartWidth = 184;
-                    int chartHeight = 64;
-                    BigDecimal min = series.stream().map(EconomyWorkspace.Quote::unitPrice)
-                            .min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
-                    BigDecimal max = series.stream().map(EconomyWorkspace.Quote::unitPrice)
-                            .max(BigDecimal::compareTo).orElse(BigDecimal.ONE);
-                    graphics.drawString(font, "RECORDED PRICE HISTORY", chartX, chartY - 16, ACCENT);
-                    graphics.fill(chartX, chartY, chartX + chartWidth, chartY + chartHeight, SURFACE);
-                    int previousX = -1;
-                    int previousY = -1;
-                    for (int i = 0; i < series.size(); i++) {
-                        double range = max.subtract(min).doubleValue();
-                        double ratio = range <= 0 ? 0.5
-                                : (series.get(i).unitPrice().subtract(min).doubleValue() / range);
-                        int pointX = chartX + 4 + (chartWidth - 8) * i / Math.max(1, series.size() - 1);
-                        int pointY = chartY + chartHeight - 6 - (int) Math.round(ratio * (chartHeight - 12));
-                        if (previousX >= 0) {
-                            int steps = Math.max(Math.abs(pointX - previousX), Math.abs(pointY - previousY));
-                            for (int step = 0; step <= steps; step++) {
-                                int px = previousX + (pointX - previousX) * step / Math.max(1, steps);
-                                int py = previousY + (pointY - previousY) * step / Math.max(1, steps);
-                                graphics.fill(px, py, px + 2, py + 2, ACCENT);
-                            }
-                        }
-                        previousX = pointX;
-                        previousY = pointY;
-                    }
-                    workspace.changeOverSevenDays(chartItem).ifPresentOrElse(
-                            change -> graphics.drawString(font, "7d change: "
-                                    + (change.signum() > 0 ? "+" : "")
-                                    + change.toPlainString() + "%", chartX, chartY + chartHeight + 8, MUTED),
-                            () -> graphics.drawString(font, "7d change: not enough history",
-                                    chartX, chartY + chartHeight + 8, MUTED)
-                    );
+        if (page == Page.MARKET) {
+            if (panelHeight >= 360) {
+                List<EconomyWorkspace.Quote> latestQuotes = workspace.latestQuotes(value(6), 5);
+                graphics.drawString(font, "LATEST RECORDED QUOTES · " + workspace.quoteCount()
+                        + " TOTAL", left + 16, top + sy(328), ACCENT);
+                if (latestQuotes.isEmpty()) {
+                    graphics.drawString(font, "No saved quotes yet. Save a sourced price or fetch Donut AH.",
+                            left + 16, top + sy(348), MUTED);
                 }
+                for (int i = 0; i < latestQuotes.size(); i++) {
+                    var quote = latestQuotes.get(i);
+                    String line = quote.displayName() + " · " + quote.unitPrice().toPlainString()
+                            + "/item · " + quote.shop();
+                    graphics.drawString(font, fitText(line, panelWidth - 36),
+                            left + 16, top + sy(348 + i * 15), MUTED);
+                }
+            } else {
+                graphics.drawString(font, "Saved records: " + workspace.quoteCount()
+                        + " · Open Item Database or Market History for saved records.",
+                        left + 16, top + sy(184), MUTED);
             }
-
-            if (showComparison) {
-                List<EconomyWorkspace.Quote> shops = workspace.compareShops(comparisonItem);
-                String comparison = shops.isEmpty() ? "No recorded quotes for " + comparisonItem
-                        : "Best recorded: " + shops.get(0).shop() + " · "
-                                + shops.get(0).unitPrice().toPlainString() + " per item";
-                graphics.drawString(font, fitText(comparison, panelWidth - 36),
-                        left + 16, top + 444, ACCENT);
-            }
-        } else if (page == Page.MARKET) {
-            graphics.drawString(font, "Saved records: " + workspace.quoteCount()
-                    + " · Increase window height to view history and comparison charts.",
-                    left + 16, top + sy(184), MUTED);
         } else if (page == Page.DATABASE || page == Page.HISTORY) {
             List<EconomyWorkspace.Quote> items = workspace.latestQuotes(value(0), 100);
             List<EconomyWorkspace.Quote> matchingHistory = workspace.history(value(0));
