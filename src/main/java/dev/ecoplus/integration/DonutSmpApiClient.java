@@ -45,6 +45,123 @@ public final class DonutSmpApiClient {
         return apiKey().length() > 0;
     }
 
+    public CompletableFuture<String> fetchPlayerStats(String username) {
+        String key = apiKey();
+        if (key.isEmpty()) {
+            return CompletableFuture.completedFuture(missingKeyEvidence());
+        }
+        if (username == null || !username.matches("[A-Za-z0-9_]{1,16}")) {
+            return CompletableFuture.completedFuture(
+                    "DonutSMP player balance is unavailable because no valid in-game player name was captured."
+            );
+        }
+
+        URI uri = URI.create(BASE_URL + "/stats/" + username);
+        return authorizedGet(uri, key)
+                .thenApply(body -> parsePlayerStats(username, body))
+                .exceptionally(error -> "DonutSMP player stats API request failed: "
+                        + readableError(error));
+    }
+
+    public CompletableFuture<String> fetchMoneyLeaderboard(int page) {
+        String key = apiKey();
+        if (key.isEmpty()) {
+            return CompletableFuture.completedFuture(missingKeyEvidence());
+        }
+
+        int safePage = Math.max(1, Math.min(10, page));
+        URI uri = URI.create(BASE_URL + "/leaderboards/money/" + safePage);
+        return authorizedGet(uri, key)
+                .thenApply(body -> parseMoneyLeaderboard(body, safePage))
+                .exceptionally(error -> "DonutSMP money leaderboard API request failed: "
+                        + readableError(error));
+    }
+
+    static String parsePlayerStats(String username, String responseBody) {
+        JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
+        validateApiStatus(root);
+        if (!root.has("result") || !root.get("result").isJsonObject()) {
+            throw new IllegalArgumentException("Missing player stats result object.");
+        }
+
+        JsonObject stats = root.getAsJsonObject("result");
+        String money = stringValue(stats, "money", "Unavailable");
+        String shards = stringValue(stats, "shards", "Unavailable");
+        String madeFromSell = stringValue(stats, "money_made_from_sell", "Unavailable");
+        String spentOnShop = stringValue(stats, "money_spent_on_shop", "Unavailable");
+
+        return "DONUTSMP OFFICIAL PLAYER STATS API DATA\n"
+                + "Player: " + username + "\n"
+                + "Current balance: $" + money + "\n"
+                + "Shards: " + shards + "\n"
+                + "Money made from sell: $" + madeFromSell + "\n"
+                + "Money spent on shop: $" + spentOnShop + "\n"
+                + "Fetched at: " + Instant.now() + "\n"
+                + "Source: official DonutSMP player stats API.";
+    }
+
+    static String parseMoneyLeaderboard(String responseBody, int page) {
+        JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
+        validateApiStatus(root);
+        JsonElement resultElement = root.get("result");
+        if (resultElement == null || !resultElement.isJsonArray()) {
+            throw new IllegalArgumentException("Missing leaderboard result array.");
+        }
+
+        JsonArray result = resultElement.getAsJsonArray();
+        StringBuilder evidence = new StringBuilder();
+        evidence.append("DONUTSMP OFFICIAL MONEY LEADERBOARD API DATA\n")
+                .append("Page: ").append(page).append("\n")
+                .append("Fetched at: ").append(Instant.now()).append("\n");
+        if (result.size() == 0) {
+            return evidence.append("The API returned no leaderboard entries for this page.").toString();
+        }
+
+        int rank = 1;
+        for (JsonElement entryElement : result) {
+            if (!entryElement.isJsonObject() || rank > 30) continue;
+            JsonObject entry = entryElement.getAsJsonObject();
+            String username = stringValue(entry, "username", "Unknown");
+            String value = stringValue(entry, "value", "Unavailable");
+            evidence.append(rank).append(". ")
+                    .append(username).append(" — $")
+                    .append(value).append("\n");
+            rank++;
+        }
+        evidence.append("Source: official DonutSMP money leaderboard API.");
+        return evidence.toString();
+    }
+
+    private CompletableFuture<String> authorizedGet(URI uri, String key) {
+        HttpRequest request = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofSeconds(Math.min(25, config.requestTimeoutSeconds)))
+                .header("Authorization", "Bearer " + key)
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+
+        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(response -> {
+                    if (response.statusCode() == 401) {
+                        throw new CompletionException(new IllegalStateException(
+                                "The DonutSMP API key was rejected. Generate a new key in game with /api."
+                        ));
+                    }
+                    if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                        throw new CompletionException(new IllegalStateException(
+                                "The DonutSMP API returned HTTP " + response.statusCode() + "."
+                        ));
+                    }
+                    return response.body();
+                });
+    }
+
+    private String missingKeyEvidence() {
+        return "DonutSMP official API data was not requested because the "
+                + config.donutApiKeyEnvironmentVariable
+                + " environment variable is not set. A key can be created in game with /api.";
+    }
+
     public CompletableFuture<String> fetchMarketEvidence(DonutMarketQuery query) {
         String search = query == null ? "" : safe(query.itemSearch());
         String sort = query == null ? "lowest_price" : safe(query.sort());
@@ -141,12 +258,7 @@ public final class DonutSmpApiClient {
 
     static List<DonutAuctionListing> parseListings(String responseBody) {
         JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
-        if (root.has("status") && !root.get("status").isJsonNull()) {
-            int apiStatus = root.get("status").getAsInt();
-            if (apiStatus < 200 || apiStatus >= 300) {
-                throw new IllegalArgumentException("API status " + apiStatus);
-            }
-        }
+        validateApiStatus(root);
 
         JsonElement resultElement = root.get("result");
         if (resultElement == null || !resultElement.isJsonArray()) {
@@ -297,6 +409,15 @@ public final class DonutSmpApiClient {
         if (variable.isEmpty()) variable = "DONUTSMP_API_KEY";
         String value = System.getenv(variable);
         return value == null ? "" : value.trim();
+    }
+
+    private static void validateApiStatus(JsonObject root) {
+        if (root.has("status") && !root.get("status").isJsonNull()) {
+            int apiStatus = root.get("status").getAsInt();
+            if (apiStatus < 200 || apiStatus >= 300) {
+                throw new IllegalArgumentException("API status " + apiStatus);
+            }
+        }
     }
 
     private static String stringValue(JsonObject object, String key, String fallback) {

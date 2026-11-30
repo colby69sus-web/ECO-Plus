@@ -66,7 +66,8 @@ public final class AssistantService {
                     question,
                     config,
                     adapter,
-                    includeContext
+                    includeContext,
+                    snapshot
             );
 
             String finalBaseContext = baseContext;
@@ -122,10 +123,21 @@ public final class AssistantService {
             String question,
             AssistantConfig config,
             ServerAdapter adapter,
-            boolean includeContext
+            boolean includeContext,
+            GameContextSnapshot snapshot
     ) {
         if (!includeContext || !adapter.id().equals("donutsmp")) {
             return CompletableFuture.completedFuture("");
+        }
+
+        DonutSmpApiClient api = new DonutSmpApiClient(config);
+        String lowerQuestion = question == null ? "" : question.toLowerCase(java.util.Locale.ROOT);
+
+        if (asksForMoneyLeaderboard(lowerQuestion)) {
+            return api.fetchMoneyLeaderboard(1);
+        }
+        if (asksForPlayerBalance(lowerQuestion)) {
+            return api.fetchPlayerStats(snapshot == null ? "" : snapshot.playerName());
         }
 
         var query = DonutMarketQuery.parse(question);
@@ -133,7 +145,6 @@ public final class AssistantService {
             return CompletableFuture.completedFuture("");
         }
 
-        DonutSmpApiClient api = new DonutSmpApiClient(config);
         if (!api.hasApiKey()) {
             return CompletableFuture.completedFuture(
                     "DonutSMP official Auction House API was not queried because the "
@@ -144,6 +155,22 @@ public final class AssistantService {
         }
 
         return api.fetchMarketEvidence(query.get());
+    }
+
+    private static boolean asksForMoneyLeaderboard(String question) {
+        return question.contains("baltop")
+                || question.contains("money leaderboard")
+                || question.contains("richest players")
+                || question.contains("top balances");
+    }
+
+    private static boolean asksForPlayerBalance(String question) {
+        return question.equals("/bal")
+                || question.contains("my balance")
+                || question.contains("my bal")
+                || question.contains("check balance")
+                || question.contains("check bal")
+                || question.contains("how much money do i have");
     }
 
     private static String readableError(Throwable error) {

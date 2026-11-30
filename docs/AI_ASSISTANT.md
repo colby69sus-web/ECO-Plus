@@ -14,8 +14,8 @@ Press the configurable J keybind to open or close the in-game assistant. The key
 - Local game snapshot: player, server address, vitals, inventory/equipment, dimension, biome, coordinates, nearby entities, nearby blocks and open container item names/counts plus visible tooltip/lore text.
 - Visible client chat and server game-message capture.
 - Bounded local store of recently issued economy commands and following server text.
-- Official DonutSMP read-only Auction House API client, with server-side item search/sort and a five-page request cap.
-- Structured Auction House listings include item id/name/count, total price, seller and raw time-left value.
+- Official DonutSMP read-only Auction House API client with search/sort and a five-page request cap.
+- Official DonutSMP player stats and money leaderboard API readers for balance and /baltop questions.
 - Deterministic BigDecimal calculations for totals, unit prices, listing averages, weighted averages and inventory valuation.
 - No command execution or transaction actions.
 
@@ -36,19 +36,17 @@ Local Ollama is the default and includes the game snapshot and recent visible se
 
 ## DonutSMP official API
 
-DonutSMP documents a public read-only Auction House endpoint:
+The adapter uses documented, read-only official API routes:
 
-- GET https://api.donutsmp.net/v1/auction/list/{page}
-- Optional JSON body with search and sort fields (for example sort = lowest_price or highest_price).
-- Authorization header: Bearer YOUR_API_KEY.
-- Response includes item id, display name, count, lore, listing price, seller and time_left.
-- Official documentation states a 250 request/minute per-key limit.
+- GET https://api.donutsmp.net/v1/auction/list/{page} with search/sort JSON body for Auction House listings.
+- GET https://api.donutsmp.net/v1/stats/{username} for current player stats, including balance.
+- GET https://api.donutsmp.net/v1/leaderboards/money/{page} for the money leaderboard.
 
-Create your key in game with /api. Set it as a Windows environment variable named DONUTSMP_API_KEY, then fully restart Minecraft so the game process inherits it. The secret is never written into the ECO+ config or printed in logs. ECO+ uses at most five API pages for a single market query.
+Requests use an Authorization: Bearer header. Create the key in game with /api, set it as the Windows environment variable DONUTSMP_API_KEY, then fully restart Minecraft. The secret is never saved into ECO+ config or printed in logs. Auction queries use at most five pages and cache results briefly to reduce API requests.
 
-The API data is used only for read-only listings. Listing price is an asking price, not proof of a completed sale. If ECO+ reaches the page cap, its averages/highest/cheapest figures describe only the returned pages and are explicitly marked potentially incomplete.
+Auction listing prices are asking prices, not proof of completed sales. If the page cap is reached, aggregate statistics may be incomplete. Balance and leaderboard figures are values returned by the API at request time.
 
-The official Auction House API does not document an endpoint for /worth. ECO+ therefore continues to use the raw response to a player-issued /worth <item> command for base sell price. It never invents a missing worth price.
+The official API does not document a /worth endpoint. ECO+ therefore uses the raw response to a player-issued /worth <item> command for base sell price. It never invents a missing worth price.
 
 ## Economy data accuracy
 
@@ -67,7 +65,7 @@ The data store keeps raw text and candidate numbers. It does not claim that ever
 
 ## Known limitations
 
-- A live DonutSMP test session and a user-generated API key have not been available during development. The API client is verified against the documented schema and test fixtures, not against the user's account.
+- A live DonutSMP test session and a user-generated API key have not been available during development. API methods are validated against documented schema examples and unit fixtures, not against the user's account.
 - Server command availability and /worth output formats still need validation in game.
 - Auto profile detection checks whether the server address contains "donut"; otherwise the generic profile is used. The profile can be forced manually in config/ecoplus.json.
 - The five-page cap means very large Auction Houses may not be fully scanned for averages/highest listings.

@@ -45,6 +45,7 @@
 - [x] Add generic and DonutSMP command-family adapters.
 - [x] Add basic DonutSMP profile auto-detection from server address.
 - [x] Add official read-only DonutSMP Auction House API client with search/sort and a five-page request cap.
+- [x] Add official read-only DonutSMP player stats and money leaderboard API parsing.
 - [ ] Validate API access with a user-generated key and live DonutSMP response.
 - [ ] Normalize /worth responses into verified item prices.
 - [ ] Add server-specific parser fixtures for /worth and other economy command formats.
@@ -63,4 +64,4 @@
 - [ ] Publish a tagged release after client and server validation.
 - [ ] Prepare Modrinth project page after release quality checks.
 
-A task is marked complete only when its acceptance check passes. The official API client is compiled and test-fixture validated; live access and data format verification still require a user-generated key and a DonutSMP test session.
+A task is marked complete only when its acceptance check passes. API parsers are validated against documented schema examples and unit fixtures; live access still requires a user-generated key and a DonutSMP test session.

@@ -33,9 +33,9 @@ API keys are read from environment variables; ECO+ does not write them into its 
 
 ## DonutSMP integration
 
-ECO+ supports the official read-only DonutSMP Auction House API. Create a key in game with /api, then set it as the Windows environment variable DONUTSMP_API_KEY and restart Minecraft.
+ECO+ supports documented, read-only DonutSMP API endpoints for Auction House listings, player stats/balance and the money leaderboard. Create a key in game with /api, then set it as the Windows environment variable DONUTSMP_API_KEY and restart Minecraft.
 
-The API client searches and sorts current Auction House listings, reads item IDs/names/counts, prices and seller information, and calculates per-item prices, cheapest/average/highest results and quantity-weighted averages from returned listings. It reads up to five pages per query. If the page cap is reached, ECO+ marks the statistics as potentially incomplete.
+Auction House searches retrieve structured listings and calculate per-item prices, cheapest/highest/average and quantity-weighted averages from returned listings. Up to five pages are fetched per query. If the page cap is reached, statistics may be incomplete. The player stats route provides current balance; the money leaderboard route provides /baltop data.
 
 The API does not document a /worth endpoint. To get the base sell price, the player must run /worth <item> normally; ECO+ captures the visible response. It does not execute commands or make transactions.
 
