@@ -177,6 +177,10 @@ public final class FeatureHubScreen extends Screen {
         addInput("Add word or phrase to highlight", bodyTop + 58, bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
             String value = value(primary).toLowerCase(Locale.ROOT);
+            if (value.length() > 48) {
+                notice = "Chat rules must be 48 characters or fewer.";
+                return;
+            }
             if (!value.isBlank() && !data.blockedWords.contains(value)) {
                 data.blockedWords.add(value);
                 save("Chat rule added.");
@@ -289,7 +293,10 @@ public final class FeatureHubScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Giveaway: " + (data.giveawayOpen ? "OPEN" : "CLOSED")),
                 b -> {
                     data.giveawayOpen = !data.giveawayOpen;
-                    if (data.giveawayOpen) data.giveawayParticipants.clear();
+                    if (data.giveawayOpen) {
+                        data.giveawayParticipants.clear();
+                        data.giveawayWinner = "";
+                    }
                     save("Free-entry participant roster updated.");
                     init();
                 }).bounds(left + 18, bodyTop + 246, 190, 22).build());
@@ -413,9 +420,9 @@ public final class FeatureHubScreen extends Screen {
                 drawLine(graphics, "Payout events: " + data.farmingPayoutCount, y + 226);
                 long elapsed = data.farmingElapsedMillis + (data.farmingSessionActive
                         ? Math.max(0, System.currentTimeMillis() - data.farmingStartedAtEpochMillis) : 0);
-                double hours = Math.max(1, elapsed) / 3600000.0;
-                BigDecimal hourly = data.farmingRevenue.divide(BigDecimal.valueOf(hours), 2, RoundingMode.HALF_UP);
-                drawLine(graphics, "Session time: " + (elapsed / 60000) + " min · Revenue/hour: " + hourly.toPlainString(), y + 242);
+                String hourly = elapsed < 60000 ? "Collecting data"
+                        : data.farmingRevenue.divide(BigDecimal.valueOf(elapsed / 3600000.0), 2, RoundingMode.HALF_UP).toPlainString();
+                drawLine(graphics, "Session time: " + (elapsed / 60000) + " min · Revenue/hour: " + hourly, y + 242);
                 drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 260);
             }
             case STREAMER -> {
