@@ -24,6 +24,9 @@ public final class FeatureDataStore {
     public boolean farmingSessionActive = false;
     public boolean auctionActive = false;
     public boolean giveawayOpen = false;
+    public String giveawayWinner = "";
+    public long farmingStartedAtEpochMillis = 0;
+    public long farmingElapsedMillis = 0;
     public String auctionItem = "";
     public BigDecimal auctionCurrentBid = BigDecimal.ZERO;
     public String auctionHighestBidder = "";
@@ -78,6 +81,7 @@ public final class FeatureDataStore {
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
         if (auctionItem == null) auctionItem = "";
         if (auctionHighestBidder == null) auctionHighestBidder = "";
+        if (giveawayWinner == null) giveawayWinner = "";
         while (tasks.size() > 100) tasks.remove(0);
         while (blockedWords.size() > 100) blockedWords.remove(0);
         while (giveawayParticipants.size() > 500) giveawayParticipants.remove(0);
