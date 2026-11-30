@@ -1,6 +1,9 @@
 package dev.ecoplus.screens;
 
 import dev.ecoplus.economy.EconomyWorkspace;
+import dev.ecoplus.config.AssistantConfig;
+import dev.ecoplus.integration.DonutMarketQuery;
+import dev.ecoplus.integration.DonutSmpApiClient;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -24,13 +27,16 @@ public final class EconomyScreen extends Screen {
     private static final int ACCENT = 0xFF63C7B2;
     private static final int WARN = 0xFFFFC779;
 
-    private enum Page { MARKET, CALCULATOR, INVENTORY }
+    private enum Page { MARKET, CALCULATOR, INVENTORY, ALERTS }
     private final Screen parent;
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
     private Page page = Page.MARKET;
     private int left, top, panelWidth, panelHeight;
     private EditBox[] fields = new EditBox[7];
     private String notice = "Prices are local records unless a verified server source is shown.";
+    private String comparisonItem = "";
+    private boolean showComparison;
+    private boolean fetchingMarket;
 
     public EconomyScreen(Screen parent) {
         this(parent, "market");
@@ -55,12 +61,15 @@ public final class EconomyScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
-        addRenderableWidget(Button.builder(Component.literal("Market"), b -> open(Page.MARKET))
-                .bounds(left + 16, top + 48, 64, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Calculators"), b -> open(Page.CALCULATOR))
-                .bounds(left + 84, top + 48, 88, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Inventory"), b -> open(Page.INVENTORY))
-                .bounds(left + 176, top + 48, 76, 20).build());
+        String[] navLabels = {"Market", "Calc", "Value", "Pings"};
+        Page[] navPages = {Page.MARKET, Page.CALCULATOR, Page.INVENTORY, Page.ALERTS};
+        int navGap = 4;
+        int navWidth = (panelWidth - 32 - navGap * 3) / 4;
+        for (int index = 0; index < navLabels.length; index++) {
+            final Page target = navPages[index];
+            addRenderableWidget(Button.builder(Component.literal(navLabels[index]), b -> open(target))
+                    .bounds(left + 16 + index * (navWidth + navGap), top + 48, navWidth, 20).build());
+        }
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> minecraft.setScreen(parent))
                 .bounds(left + panelWidth - 76, top + panelHeight - 26, 60, 18).build());
 
@@ -68,6 +77,7 @@ public final class EconomyScreen extends Screen {
             case MARKET -> initMarket();
             case CALCULATOR -> initCalculators();
             case INVENTORY -> initInventory();
+            case ALERTS -> initAlerts();
         }
     }
 
@@ -89,6 +99,9 @@ public final class EconomyScreen extends Screen {
         addField(6, "Search item history", 270, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Compare shops"), b -> showComparison())
                 .bounds(left + 16, top + 300, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(fetchingMarket ? "Fetching..." : "Fetch Donut AH"),
+                b -> fetchDonutMarket())
+                .bounds(left + 144, top + 300, 132, 20).build());
     }
 
     private void recordQuote() {
@@ -109,10 +122,10 @@ public final class EconomyScreen extends Screen {
 
     private void showComparison() {
         List<EconomyWorkspace.Quote> quotes = workspace.compareShops(value(0));
+        comparisonItem = value(0);
+        showComparison = true;
         notice = quotes.isEmpty() ? "No recorded shop prices for that item."
-                : "Cheapest recorded shop: " + quotes.get(0).shop() + " at "
-                + quotes.get(0).unitPrice().toPlainString() + " per item. " + quotes.size()
-                + " shop quote(s) compared.";
+                : "Compared " + quotes.size() + " shops using their latest saved quotes.";
     }
 
     private void initCalculators() {
@@ -149,6 +162,61 @@ public final class EconomyScreen extends Screen {
         } catch (RuntimeException ex) {
             notice = "Enter stack counts as stacks+extra items, for example 2+5.";
         }
+    }
+
+    private void initAlerts() {
+        addField(0, "Item ID (e.g. minecraft:diamond)", 88, panelWidth - 36);
+        addField(1, "Alert when unit price is at or below", 118, panelWidth - 36);
+        addRenderableWidget(Button.builder(Component.literal("Save price ping"), b -> addPricePing())
+                .bounds(left + 16, top + 150, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Clear triggered"), b -> {
+            workspace.clearTriggeredAlerts();
+            notice = "Triggered price pings cleared.";
+        }).bounds(left + 144, top + 150, 120, 20).build());
+    }
+
+    private void addPricePing() {
+        try {
+            workspace.addPriceAlert(value(0), new BigDecimal(value(1)));
+            notice = "Price ping saved. It triggers when a new quote is at or below your ceiling.";
+        } catch (RuntimeException ex) {
+            notice = "Enter a valid item ID and non-negative price ceiling.";
+        }
+    }
+
+    private void fetchDonutMarket() {
+        if (fetchingMarket) return;
+        DonutSmpApiClient api = new DonutSmpApiClient(AssistantConfig.load());
+        if (!api.hasApiKey()) {
+            notice = "Set DONUTSMP_API_KEY in your environment to fetch live DonutSMP listings.";
+            return;
+        }
+        String search = value(6);
+        fetchingMarket = true;
+        notice = "Fetching read-only DonutSMP Auction House listings...";
+        api.fetchMarketListings(new DonutMarketQuery(search, "lowest_price"))
+                .whenComplete((listings, error) -> minecraft.execute(() -> {
+                    fetchingMarket = false;
+                    if (error != null) {
+                        Throwable cause = error;
+                        while (cause.getCause() != null) cause = cause.getCause();
+                        notice = "Market fetch failed: " + (cause.getMessage() == null
+                                ? "unknown API error" : cause.getMessage());
+                        return;
+                    }
+                    int saved = 0;
+                    for (var listing : listings) {
+                        try {
+                            workspace.recordQuote(listing.itemId(), listing.displayName(),
+                                    "DonutSMP AH · " + listing.seller(), listing.totalPrice(),
+                                    listing.count(), "DonutSMP official API");
+                            saved++;
+                        } catch (RuntimeException ignored) {
+                            // Skip malformed records; preserve valid rows from the same response.
+                        }
+                    }
+                    notice = saved + " live listing quote(s) saved with source and timestamp.";
+                }));
     }
 
     private void initInventory() {
@@ -202,6 +270,7 @@ public final class EconomyScreen extends Screen {
             case MARKET -> "Price tracker · searchable records · shop comparison · market history";
             case CALCULATOR -> "Profit, fees, stack and bulk calculations";
             case INVENTORY -> "Inventory value uses recorded prices only";
+            case ALERTS -> "Price pings · set a maximum price per item";
         }, left + 16, top + 32, MUTED);
         if (page == Page.MARKET) {
             graphics.drawString(font, "Recent price history", left + 16, top + 344, ACCENT);
@@ -214,6 +283,30 @@ public final class EconomyScreen extends Screen {
             }
             if (history.isEmpty()) graphics.drawString(font, "No saved price records yet.",
                     left + 16, top + 362, MUTED);
+
+            if (showComparison) {
+                graphics.drawString(font, "SHOP COMPARISON · " + comparisonItem, left + 16, top + 438, ACCENT);
+                List<EconomyWorkspace.Quote> shops = workspace.compareShops(comparisonItem);
+                for (int i = 0; i < Math.min(3, shops.size()); i++) {
+                    var quote = shops.get(i);
+                    graphics.drawString(font, quote.shop() + " — " + quote.unitPrice().toPlainString()
+                                    + " / item · " + quote.source(),
+                            left + 16, top + 454 + i * 12, MUTED);
+                }
+            }
+        } else if (page == Page.ALERTS) {
+            List<EconomyWorkspace.PriceAlert> alerts = workspace.priceAlerts();
+            graphics.drawString(font, "SAVED PRICE PINGS", left + 16, top + 192, ACCENT);
+            if (alerts.isEmpty()) {
+                graphics.drawString(font, "No price pings configured.", left + 16, top + 214, MUTED);
+            }
+            for (int i = 0; i < Math.min(12, alerts.size()); i++) {
+                var alert = alerts.get(i);
+                String line = alert.itemId() + " ≤ " + alert.ceilingUnitPrice().toPlainString()
+                        + (alert.triggered() ? " · TRIGGERED at " + alert.triggeredUnitPrice().toPlainString() : " · WAITING");
+                graphics.drawString(font, line, left + 16, top + 214 + i * 16,
+                        alert.triggered() ? ACCENT : MUTED);
+            }
         } else if (page == Page.INVENTORY) {
             graphics.drawString(font, "Unpriced items are excluded, not counted as zero.",
                     left + 16, top + 126, WARN);
