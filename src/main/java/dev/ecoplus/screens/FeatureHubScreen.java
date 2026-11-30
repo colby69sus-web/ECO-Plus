@@ -246,9 +246,9 @@ public final class FeatureHubScreen extends Screen {
 
     private void initStreamer() {
         if (!data.streamerEnabled) return;
-        addInput("Auction item name", bodyTop + 18, (bodyWidth - 120) / 2);
-        addInput("Starting bid / next bid", bodyTop + 50, (bodyWidth - 120) / 2);
-        secondary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
+        addInput("Auction item name", bodyTop + 18, 180);
+        addInput("Starting bid / next bid", bodyTop + 50, 180);
+        secondary.setX(left + 210);
 
         addRenderableWidget(Button.builder(Component.literal("Start auction"), b -> {
             String item = value(primary);
@@ -266,9 +266,9 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + 18, bodyTop + 82, 120, 22).build());
 
-        addInput("Verified bidder name", bodyTop + 116, (bodyWidth - 120) / 2);
-        addInput("Verified bid amount", bodyTop + 148, (bodyWidth - 120) / 2);
-        tertiary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
+        addInput("Verified bidder name", bodyTop + 116, 180);
+        addInput("Verified bid amount", bodyTop + 148, 180);
+        tertiary.setX(left + 210);
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
                 BigDecimal bid = new BigDecimal(value(fourth));
@@ -301,7 +301,7 @@ public final class FeatureHubScreen extends Screen {
                     save("Free-entry participant roster updated.");
                     init();
                 }).bounds(left + 18, bodyTop + 208, 190, 22).build());
-        addInput("Participant name (free entry)", bodyTop + 240, bodyWidth - 120);
+        addInput("Participant name (free entry)", bodyTop + 240, 250);
         addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
             String name = value(fifth);
             if (data.giveawayOpen && !name.isBlank()
@@ -313,7 +313,7 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Open the giveaway and enter a unique participant name.";
             }
-        }).bounds(left + panelWidth - 118, bodyTop + 240, 100, 20).build());
+        }).bounds(left + 280, bodyTop + 240, 110, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Pick free-entry winner"), b -> {
             if (!data.giveawayOpen && !data.giveawayParticipants.isEmpty()) {
                 int index = ThreadLocalRandom.current().nextInt(data.giveawayParticipants.size());
