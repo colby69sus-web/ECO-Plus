@@ -50,6 +50,7 @@ public final class FeatureDataStore {
     public List<String> recentChatMessages = new ArrayList<>();
     public List<String> minuteTestResults = new ArrayList<>();
     public List<String> donationHistory = new ArrayList<>();
+    public List<String> reminders = new ArrayList<>();
 
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("ecoplus-features.json");
@@ -85,6 +86,19 @@ public final class FeatureDataStore {
         }
     }
 
+    public synchronized void addReminder(String text, long delayMinutes, boolean daily) {
+        String safeText = text == null ? "" : text.trim().replace("|", "/");
+        if (safeText.isBlank() || safeText.length() > 120
+                || delayMinutes < 1 || delayMinutes > 10080) {
+            throw new IllegalArgumentException("Reminder text and delay are invalid.");
+        }
+        long due = Math.addExact(System.currentTimeMillis(),
+                Math.multiplyExact(delayMinutes, 60_000L));
+        reminders.add(0, due + "|" + daily + "|" + safeText);
+        while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
+        save();
+    }
+
     public synchronized void toggleMinuteTest(long nowEpochMillis) {
         if (minuteTestActive) {
             minuteTestActive = false;
@@ -108,6 +122,7 @@ public final class FeatureDataStore {
                 + " | 60s verified payout: " + earned.toPlainString());
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
         while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
+        while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
         minuteTestActive = false;
         minuteTestStartedAtEpochMillis = 0;
         save();
@@ -128,6 +143,7 @@ public final class FeatureDataStore {
         if (recentChatMessages == null) recentChatMessages = new ArrayList<>();
         if (minuteTestResults == null) minuteTestResults = new ArrayList<>();
         if (donationHistory == null) donationHistory = new ArrayList<>();
+        if (reminders == null) reminders = new ArrayList<>();
         if (auctionCurrentBid == null) auctionCurrentBid = BigDecimal.ZERO;
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
         if (farmingLifetimeRevenue == null) farmingLifetimeRevenue = BigDecimal.ZERO;
