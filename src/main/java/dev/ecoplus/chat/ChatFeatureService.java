@@ -6,6 +6,27 @@ import dev.ecoplus.features.FeatureDataStore;
 public final class ChatFeatureService {
     private ChatFeatureService() {}
 
+    /**
+     * Applies an explicitly enabled local phrase-hide rule before the message
+     * reaches chat. Only user-entered phrases are matched; nothing is sent.
+     */
+    public static boolean shouldAllowMessage(String message) {
+        if (message == null || message.isBlank()) return true;
+        FeatureDataStore data = FeatureDataStore.get();
+        if (!data.chatSafetyEnabled || !data.chatHideMatchesEnabled) return true;
+
+        String normalized = message.toLowerCase(java.util.Locale.ROOT);
+        for (String phrase : data.blockedWords) {
+            if (phrase == null || phrase.isBlank()) continue;
+            String rule = phrase.trim().toLowerCase(java.util.Locale.ROOT);
+            if (rule.length() > 48 || !normalized.contains(rule)) continue;
+            addAlert(data, "HIDDEN CHAT MATCH: " + compact(message));
+            data.save();
+            return false;
+        }
+        return true;
+    }
+
     public static void onVisibleMessage(String message) {
         if (message == null || message.isBlank()) return;
         FeatureDataStore data = FeatureDataStore.get();
