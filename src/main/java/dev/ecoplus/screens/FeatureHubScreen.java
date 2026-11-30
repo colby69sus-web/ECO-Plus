@@ -316,6 +316,7 @@ public final class FeatureHubScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Session: "
                         + (data.farmingSessionActive ? "RUNNING" : "STOPPED")), b -> {
             long now = System.currentTimeMillis();
+            data.tickMinuteTest(now);
             if (data.farmingSessionActive) {
                 data.farmingElapsedMillis += Math.max(0, now - data.farmingStartedAtEpochMillis);
                 data.farmingSessionActive = false;
@@ -339,10 +340,9 @@ public final class FeatureHubScreen extends Screen {
                 long count = Long.parseLong(value(secondary));
                 if (amount.signum() < 0 || count < 0) throw new NumberFormatException();
                 data.recordVerifiedPayout(amount, count, System.currentTimeMillis());
-                notice = "Payout recorded. Values are user-verified.";
-                init();
                 primary.setValue("");
                 secondary.setValue("");
+                notice = "Payout recorded. Values are user-verified.";
                 init();
             } catch (RuntimeException ex) {
                 notice = "Enter a non-negative payout and whole-number item count.";
@@ -400,6 +400,8 @@ public final class FeatureHubScreen extends Screen {
                 data.auctionItem = item;
                 data.auctionCurrentBid = bid;
                 data.auctionHighestBidder = "Starting bid";
+                data.auctionStartedAtEpochMillis = System.currentTimeMillis();
+                data.auctionBids.clear();
                 data.auctionActive = true;
                 save("Local auction tracker started.");
                 init();
@@ -418,8 +420,11 @@ public final class FeatureHubScreen extends Screen {
                         || bid.compareTo(data.auctionCurrentBid) <= 0) {
                     throw new IllegalArgumentException();
                 }
+                String bidder = value(tertiary).replace("|", "/");
                 data.auctionCurrentBid = bid;
-                data.auctionHighestBidder = value(tertiary);
+                data.auctionHighestBidder = bidder;
+                data.auctionBids.add(0, System.currentTimeMillis() + "|" + bidder + "|" + bid.toPlainString());
+                while (data.auctionBids.size() > 100) data.auctionBids.remove(data.auctionBids.size() - 1);
                 save("Bid recorded as manually verified.");
                 tertiary.setValue("");
                 fourth.setValue("");
@@ -670,10 +675,22 @@ public final class FeatureHubScreen extends Screen {
                     }
                     default -> {
                         drawLine(graphics, "LIVE AUCTION", y + sy(82));
+                        String duration = data.auctionStartedAtEpochMillis <= 0 ? "—"
+                                : Math.max(0, (System.currentTimeMillis() - data.auctionStartedAtEpochMillis) / 1000)
+                                        + "s elapsed";
                         drawLine(graphics, data.auctionActive
                                 ? data.auctionItem + " · " + data.auctionCurrentBid.toPlainString()
-                                    + " · " + data.auctionHighestBidder
-                                : "No active auction.", y + sy(98));
+                                    + " · " + data.auctionHighestBidder + " · " + duration
+                                : data.auctionItem.isBlank() ? "No auction recorded."
+                                    : "Last auction: " + data.auctionItem + " · " + duration, y + sy(98));
+                        int bidsToShow = Math.min(4, data.auctionBids.size());
+                        for (int i = 0; i < bidsToShow; i++) {
+                            String[] parts = data.auctionBids.get(i).split("\\|", 3);
+                            if (parts.length == 3) {
+                                drawLine(graphics, parts[1] + " · " + parts[2], y + sy(114 + i * 14));
+                            }
+                        }
+                        if (bidsToShow == 0) drawLine(graphics, "No verified bids recorded yet.", y + sy(114));
                     }
                 }
             }
