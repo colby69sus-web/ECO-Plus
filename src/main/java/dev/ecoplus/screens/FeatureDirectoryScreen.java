@@ -90,7 +90,7 @@ public final class FeatureDirectoryScreen extends Screen {
         viewportBottom = top + panelHeight - 44;
 
         searchBox = addRenderableWidget(new EditBox(font, left + 18, top + 58,
-                Math.min(360, panelWidth - 220), 22, Component.literal("Search features...")));
+                Math.min(360, panelWidth - 36), 22, Component.literal("Search features...")));
         searchBox.setHint(Component.literal("Search features..."));
         searchBox.setMaxLength(64);
         searchBox.setValue(query);
@@ -131,8 +131,7 @@ public final class FeatureDirectoryScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + 3, ACCENT);
         graphics.drawString(font, "ECO+  /  MODULE DIRECTORY", left + 18, top + 16, TEXT);
         graphics.drawString(font, "Economy intelligence and client-side tools", left + 18, top + 33, MUTED);
-        graphics.drawString(font, "J  AI ASSISTANT", left + panelWidth - 156, top + 16, ACCENT);
-        graphics.drawString(font, "O  FEATURE MENU", left + panelWidth - 156, top + 33, MUTED);
+        graphics.drawString(font, "J  AI", left + panelWidth - 52, top + 16, ACCENT);
         graphics.fill(left + 18, top + 88, left + panelWidth - 18, top + 89, BORDER);
 
         List<Tile> tiles = visibleTiles();
@@ -166,8 +165,8 @@ public final class FeatureDirectoryScreen extends Screen {
             graphics.fill(x, cardY, x + 2, cardY + 52,
                     tile.status().equals("READY") ? READY
                             : tile.status().equals("LIMITED") ? LIMITED : BORDER);
-            graphics.drawString(font, tile.title(), x + 10, cardY + 8, TEXT);
-            graphics.drawString(font, tile.description(), x + 10, cardY + 23, MUTED);
+            graphics.drawString(font, fit(tile.title(), tileWidth - 20), x + 10, cardY + 8, TEXT);
+            graphics.drawString(font, fit(tile.description(), tileWidth - 20), x + 10, cardY + 23, MUTED);
             int statusColor = tile.status().equals("READY") ? READY
                     : tile.status().equals("LIMITED") ? LIMITED : MUTED;
             graphics.drawString(font, tile.status(), x + 10, cardY + 39, statusColor);
@@ -224,6 +223,15 @@ public final class FeatureDirectoryScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    private String fit(String value, int maximumWidth) {
+        if (font.width(value) <= maximumWidth) return value;
+        String shortened = value;
+        while (shortened.length() > 3 && font.width(shortened + "...") > maximumWidth) {
+            shortened = shortened.substring(0, shortened.length() - 1);
+        }
+        return shortened + "...";
     }
 
     private void open(Tile tile) {
