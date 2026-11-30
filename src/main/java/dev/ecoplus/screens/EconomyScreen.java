@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.time.Instant;
 import java.util.List;
