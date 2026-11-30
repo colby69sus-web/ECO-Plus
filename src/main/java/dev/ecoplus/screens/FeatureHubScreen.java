@@ -184,7 +184,19 @@ public final class FeatureHubScreen extends Screen {
                         case 0 -> data.streamerEnabled = !data.streamerEnabled;
                         case 1 -> data.chatSafetyEnabled = !data.chatSafetyEnabled;
                         case 2 -> data.extrasEnabled = !data.extrasEnabled;
-                        case 3 -> data.farmingEnabled = !data.farmingEnabled;
+                        case 3 -> {
+                            boolean turningOff = data.farmingEnabled;
+                            data.farmingEnabled = !data.farmingEnabled;
+                            if (turningOff) {
+                                long now = System.currentTimeMillis();
+                                if (data.farmingSessionActive) {
+                                    data.farmingElapsedMillis += Math.max(0, now - data.farmingStartedAtEpochMillis);
+                                    data.farmingSessionActive = false;
+                                    data.farmingStartedAtEpochMillis = 0;
+                                }
+                                if (data.minuteTestActive) data.cancelMinuteTest();
+                            }
+                        }
                         default -> { }
                     }
                     save("Module preference updated.");
