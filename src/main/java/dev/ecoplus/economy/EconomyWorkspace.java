@@ -33,6 +33,7 @@ public final class EconomyWorkspace {
     private static EconomyWorkspace current;
 
     private List<Quote> quotes = new ArrayList<>();
+    private List<PriceAlert> priceAlerts = new ArrayList<>();
 
     public record Quote(
             String itemId,
@@ -59,6 +60,14 @@ public final class EconomyWorkspace {
         public BigDecimal unitPrice() {
             return totalPrice.divide(BigDecimal.valueOf(quantity), 8, RoundingMode.HALF_UP)
                     .stripTrailingZeros();
+        }
+    }
+
+    public record PriceAlert(String itemId, BigDecimal ceilingUnitPrice,
+                             String createdAt, String triggeredAt,
+                             BigDecimal triggeredUnitPrice) {
+        public boolean triggered() {
+            return triggeredAt != null && !triggeredAt.isBlank();
         }
     }
 
@@ -101,6 +110,7 @@ public final class EconomyWorkspace {
                 shop.trim(), totalPrice, quantity, source.trim(), Instant.now().toString());
         quotes.add(0, quote);
         if (quotes.size() > MAX_QUOTES) quotes.subList(MAX_QUOTES, quotes.size()).clear();
+        triggerMatchingAlerts(quote);
         save();
     }
 
@@ -195,6 +205,46 @@ public final class EconomyWorkspace {
         return new InventoryResult(total, knownItems, unknown);
     }
 
+    public synchronized List<PriceAlert> priceAlerts() {
+        return List.copyOf(priceAlerts);
+    }
+
+    public synchronized void addPriceAlert(String itemId, BigDecimal ceilingUnitPrice) {
+        String id = normalizeQuery(itemId);
+        if (id.isEmpty() || id.length() > MAX_ITEM_NAME
+                || ceilingUnitPrice == null || ceilingUnitPrice.signum() < 0) {
+            throw new IllegalArgumentException("Enter an item ID and a non-negative price ceiling.");
+        }
+        priceAlerts.removeIf(alert -> alert.itemId().equals(id));
+        priceAlerts.add(0, new PriceAlert(id, ceilingUnitPrice, Instant.now().toString(), "", null));
+        if (priceAlerts.size() > 100) priceAlerts.remove(priceAlerts.size() - 1);
+        latest(id).filter(quote -> quote.unitPrice().compareTo(ceilingUnitPrice) <= 0)
+                .ifPresent(this::triggerMatchingAlerts);
+        save();
+    }
+
+    public synchronized void removePriceAlert(String itemId) {
+        String id = normalizeQuery(itemId);
+        priceAlerts.removeIf(alert -> alert.itemId().equals(id));
+        save();
+    }
+
+    public synchronized void clearTriggeredAlerts() {
+        priceAlerts.removeIf(PriceAlert::triggered);
+        save();
+    }
+
+    private void triggerMatchingAlerts(Quote quote) {
+        for (int index = 0; index < priceAlerts.size(); index++) {
+            PriceAlert alert = priceAlerts.get(index);
+            if (!alert.triggered() && alert.itemId().equals(quote.itemId())
+                    && quote.unitPrice().compareTo(alert.ceilingUnitPrice()) <= 0) {
+                priceAlerts.set(index, new PriceAlert(alert.itemId(), alert.ceilingUnitPrice(),
+                        alert.createdAt(), Instant.now().toString(), quote.unitPrice()));
+            }
+        }
+    }
+
     public synchronized void clearHistory() {
         quotes.clear();
         save();
@@ -216,7 +266,10 @@ public final class EconomyWorkspace {
 
     private void normalize() {
         if (quotes == null) quotes = new ArrayList<>();
+        if (priceAlerts == null) priceAlerts = new ArrayList<>();
         quotes.removeIf(q -> q == null);
+        priceAlerts.removeIf(alert -> alert == null || alert.itemId() == null
+                || alert.ceilingUnitPrice() == null);
         if (quotes.size() > MAX_QUOTES) quotes.subList(MAX_QUOTES, quotes.size()).clear();
     }
 
