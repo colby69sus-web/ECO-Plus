@@ -213,6 +213,22 @@ public final class EconomyScreen extends Screen {
                 buttonWidth, Math.max(16, sy(20))).build());
     }
 
+    private static String canonicalMarketItemId(String rawItemId) {
+        if (rawItemId == null || rawItemId.isBlank()) {
+            throw new IllegalArgumentException("The market listing has no item ID.");
+        }
+        String value = rawItemId.trim().toLowerCase(Locale.ROOT);
+        if (value.contains(":")) return value;
+
+        String safePath = value.replaceAll("[^a-z0-9_./-]+", "_")
+                .replaceAll("^_+|_+$", "");
+        if (safePath.isBlank()) throw new IllegalArgumentException("Invalid market item ID.");
+        var vanillaId = net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", safePath);
+        return BuiltInRegistries.ITEM.containsKey(vanillaId)
+                ? vanillaId.toString()
+                : "server:" + safePath;
+    }
+
     private Set<String> triggeredAlertIds() {
         Set<String> ids = new HashSet<>();
         for (EconomyWorkspace.PriceAlert alert : workspace.priceAlerts()) {
@@ -275,7 +291,7 @@ public final class EconomyScreen extends Screen {
                     List<EconomyWorkspace.Quote> quotes = new ArrayList<>();
                     for (var listing : listings) {
                         try {
-                            String marketItemId = listing.itemId().toLowerCase(Locale.ROOT);
+                            String marketItemId = canonicalMarketItemId(listing.itemId());
                             String variant = listing.variantData() + "|"
                                     + String.join("|", listing.lore());
                             if (!variant.equals("|")) {
