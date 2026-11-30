@@ -1,5 +1,5 @@
 plugins {
-    id "net.fabricmc.fabric-loom-remap" version "1.15.5"
+    id "net.fabricmc.fabric-loom-remap" version "${loom_version}"
     id "maven-publish"
 }
 
@@ -8,10 +8,6 @@ group = project.maven_group
 
 base {
     archivesName = project.archives_base_name
-}
-
-repositories {
-    mavenCentral()
 }
 
 dependencies {
