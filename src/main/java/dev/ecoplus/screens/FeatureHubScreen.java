@@ -61,13 +61,15 @@ public final class FeatureHubScreen extends Screen {
             case EXTRAS -> "tasks";
             default -> "track";
         };
-        this.subSection = switch (initialSubSection == null ? defaultSection : initialSubSection.toLowerCase(Locale.ROOT)) {
+        String requestedSection = initialSubSection == null
+                ? defaultSection : initialSubSection.toLowerCase(Locale.ROOT);
+        this.subSection = switch (requestedSection) {
             case "auction", "giveaway", "alerts" -> this.page == Page.STREAMER
-                    ? initialSubSection.toLowerCase(Locale.ROOT) : defaultSection;
+                    ? requestedSection : defaultSection;
             case "rules", "second" -> this.page == Page.CHAT
-                    ? initialSubSection.toLowerCase(Locale.ROOT) : defaultSection;
+                    ? requestedSection : defaultSection;
             case "tasks", "calculator" -> this.page == Page.EXTRAS
-                    ? initialSubSection.toLowerCase(Locale.ROOT) : defaultSection;
+                    ? requestedSection : defaultSection;
             default -> defaultSection;
         };
     }
