@@ -27,6 +27,8 @@ public final class FeatureDataStore {
     public boolean auctionActive = false;
     public boolean giveawayOpen = false;
     public boolean economyHudEnabled = false;
+    public boolean durabilityWarningsEnabled = false;
+    public int durabilityWarningPercent = 15;
     public int economyHudX = 12;
     public int economyHudY = 45;
     public String economyHudItemId = "";
@@ -154,6 +156,7 @@ public final class FeatureDataStore {
         if (auctionHighestBidder == null) auctionHighestBidder = "";
         if (giveawayWinner == null) giveawayWinner = "";
         if (economyHudItemId == null) economyHudItemId = "";
+        durabilityWarningPercent = Math.max(1, Math.min(50, durabilityWarningPercent));
         economyHudX = Math.max(0, Math.min(2000, economyHudX));
         economyHudY = Math.max(0, Math.min(1200, economyHudY));
         while (tasks.size() > 100) tasks.remove(0);
