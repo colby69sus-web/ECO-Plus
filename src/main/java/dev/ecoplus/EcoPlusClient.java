@@ -60,15 +60,20 @@ public final class EcoPlusClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             FeatureDataStore data = FeatureDataStore.get();
+            boolean changed = false;
             if (data.farmingSessionActive) {
                 data.farmingElapsedMillis += Math.max(0,
                         System.currentTimeMillis() - data.farmingStartedAtEpochMillis);
                 data.farmingSessionActive = false;
                 data.farmingStartedAtEpochMillis = 0;
+                changed = true;
+            }
+            if (data.minuteTestActive) {
                 data.minuteTestActive = false;
                 data.minuteTestStartedAtEpochMillis = 0;
-                data.save();
+                changed = true;
             }
+            if (changed) data.save();
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
