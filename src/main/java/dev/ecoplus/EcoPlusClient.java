@@ -9,6 +9,7 @@ import dev.ecoplus.features.FeatureDataStore;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import dev.ecoplus.screens.AssistantScreen;
 import dev.ecoplus.screens.FeatureHubScreen;
+import dev.ecoplus.screens.FeatureDirectoryScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -74,13 +75,14 @@ public final class EcoPlusClient implements ClientModInitializer {
             }
             while (openHubKey.consumeClick()) {
                 if (client.player == null || client.screen instanceof ChatScreen
-                        || client.screen instanceof FeatureHubScreen) continue;
-                client.setScreen(new FeatureHubScreen(client.screen));
+                        || client.screen instanceof FeatureHubScreen
+                        || client.screen instanceof FeatureDirectoryScreen) continue;
+                client.setScreen(new FeatureDirectoryScreen(client.screen));
             }
         });
 
         LOGGER.info(
-                "ECO+ initialized. Press J for AI Assistant or O for Feature Hub. Active provider: {}",
+                "ECO+ initialized. Press J for AI Assistant or O for the module directory. Active provider: {}",
                 AssistantService.providerLabel()
         );
     }
