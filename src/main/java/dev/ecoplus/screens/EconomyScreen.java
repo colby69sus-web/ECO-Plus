@@ -139,16 +139,19 @@ public final class EconomyScreen extends Screen {
     }
 
     private void initCalculators() {
-        addField(0, "Buy unit price", 88, Math.max(100, (panelWidth - 48) / 2));
-        addField(1, "Sell unit price", 118, Math.max(100, (panelWidth - 48) / 2));
-        addField(2, "Quantity", 148, Math.max(100, (panelWidth - 48) / 2));
-        addField(3, "Fee percent (0 if none)", 178, Math.max(100, (panelWidth - 48) / 2));
+        int half = Math.max(100, (panelWidth - 48) / 2);
+        addField(0, "Buy unit price", 88, half);
+        addField(1, "Sell unit price", 88, half);
+        fields[1].setX(left + panelWidth / 2 + 2);
+        addField(2, "Quantity", 118, half);
+        addField(3, "Fee percent", 118, half);
+        fields[3].setX(left + panelWidth / 2 + 2);
         addRenderableWidget(Button.builder(Component.literal("Calculate profit"), b -> calculateProfit())
-                .bounds(left + 16, top + sy(210), 130, Math.max(16, sy(20))).build());
-        addField(4, "Unit price for stack calculator", 260, panelWidth - 36);
-        addField(5, "Stacks (64 each) + extra items (e.g. 2+5)", 290, panelWidth - 36);
+                .bounds(left + 16, top + sy(148), 130, Math.max(16, sy(20))).build());
+        addField(4, "Unit price for stack calculator", 184, panelWidth - 36);
+        addField(5, "Stacks + extra items (e.g. 2+5)", 214, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Calculate bulk total"), b -> calculateBulk())
-                .bounds(left + 16, top + sy(320), 142, Math.max(16, sy(20))).build());
+                .bounds(left + 16, top + sy(244), 142, Math.max(16, sy(20))).build());
     }
 
     private void calculateProfit() {
@@ -280,6 +283,15 @@ public final class EconomyScreen extends Screen {
         fields[index] = box;
     }
 
+    private String fitText(String value, int maxWidth) {
+        if (font.width(value) <= maxWidth) return value;
+        String shortened = value;
+        while (shortened.length() > 3 && font.width(shortened + "...") > maxWidth) {
+            shortened = shortened.substring(0, shortened.length() - 1);
+        }
+        return shortened + "...";
+    }
+
     private String value(int index) {
         return fields[index] == null ? "" : fields[index].getValue().trim();
     }
@@ -297,13 +309,14 @@ public final class EconomyScreen extends Screen {
             case INVENTORY -> "Inventory value uses recorded prices only";
             case ALERTS -> "Price pings · set a maximum price per item";
         }, left + 16, top + 32, MUTED);
-        if (page == Page.MARKET && panelHeight >= 370) {
+        if (page == Page.MARKET && panelHeight >= 480) {
             graphics.drawString(font, "Recent price history", left + 16, top + 344, ACCENT);
             List<EconomyWorkspace.Quote> history = workspace.history(value(6));
             for (int i = 0; i < Math.min(5, history.size()); i++) {
                 var quote = history.get(i);
-                graphics.drawString(font, quote.displayName() + " · " + quote.shop() + " · "
-                        + quote.unitPrice().toPlainString() + "/item · " + quote.observedAt(),
+                String historyLine = quote.displayName() + " · " + quote.shop() + " · "
+                        + quote.unitPrice().toPlainString() + "/item · " + quote.observedAt();
+                graphics.drawString(font, fitText(historyLine, panelWidth - 244),
                         left + 16, top + 362 + i * 13, MUTED);
             }
             if (history.isEmpty()) graphics.drawString(font, "No saved price records yet.",
@@ -360,14 +373,12 @@ public final class EconomyScreen extends Screen {
             }
 
             if (showComparison) {
-                graphics.drawString(font, "SHOP COMPARISON · " + comparisonItem, left + 16, top + 438, ACCENT);
                 List<EconomyWorkspace.Quote> shops = workspace.compareShops(comparisonItem);
-                for (int i = 0; i < Math.min(2, shops.size()); i++) {
-                    var quote = shops.get(i);
-                    graphics.drawString(font, quote.shop() + " — " + quote.unitPrice().toPlainString()
-                                    + " / item · " + quote.source(),
-                            left + 16, top + 454 + i * 12, MUTED);
-                }
+                String comparison = shops.isEmpty() ? "No recorded quotes for " + comparisonItem
+                        : "Best recorded: " + shops.get(0).shop() + " · "
+                                + shops.get(0).unitPrice().toPlainString() + " per item";
+                graphics.drawString(font, fitText(comparison, panelWidth - 36),
+                        left + 16, top + 444, ACCENT);
             }
         } else if (page == Page.MARKET) {
             graphics.drawString(font, "Saved records: " + workspace.quoteCount()
@@ -379,7 +390,7 @@ public final class EconomyScreen extends Screen {
             if (alerts.isEmpty()) {
                 graphics.drawString(font, "No price pings configured.", left + 16, top + sy(214), MUTED);
             }
-            int visibleAlerts = Math.max(0, Math.min(12, (panelHeight - sy(248)) / Math.max(12, sy(16))));
+            int visibleAlerts = Math.max(0, Math.min(12, (panelHeight - sy(260)) / Math.max(12, sy(16))));
             for (int i = 0; i < Math.min(visibleAlerts, alerts.size()); i++) {
                 var alert = alerts.get(i);
                 String line = alert.itemId() + " ≤ " + alert.ceilingUnitPrice().toPlainString()
