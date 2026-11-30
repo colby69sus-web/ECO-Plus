@@ -33,8 +33,17 @@ public final class EconomyScreen extends Screen {
     private String notice = "Prices are local records unless a verified server source is shown.";
 
     public EconomyScreen(Screen parent) {
+        this(parent, "market");
+    }
+
+    public EconomyScreen(Screen parent, String initialPage) {
         super(Component.literal("ECO+ Economy"));
         this.parent = parent;
+        this.page = switch (initialPage == null ? "market" : initialPage.toLowerCase(Locale.ROOT)) {
+            case "calculator" -> Page.CALCULATOR;
+            case "inventory" -> Page.INVENTORY;
+            default -> Page.MARKET;
+        };
     }
 
     @Override
