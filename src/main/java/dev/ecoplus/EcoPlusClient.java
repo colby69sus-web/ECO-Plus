@@ -72,6 +72,8 @@ public final class EcoPlusClient implements ClientModInitializer {
             if (data.minuteTestActive) {
                 data.minuteTestActive = false;
                 data.minuteTestStartedAtEpochMillis = 0;
+                data.minuteTestAccumulatedMillis = 0;
+                data.minuteTestLastTickEpochMillis = 0;
                 changed = true;
             }
             if (changed) data.save();
