@@ -19,6 +19,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 /** Economy workspace for sourced price records, comparison, calculators and inventory valuation. */
 public final class EconomyScreen extends Screen {
@@ -122,7 +124,9 @@ public final class EconomyScreen extends Screen {
             BigDecimal total = new BigDecimal(value(3));
             long quantity = Long.parseLong(value(4));
             String source = value(5).isBlank() ? "User-entered" : value(5);
+            Set<String> previouslyTriggered = triggeredAlertIds();
             workspace.recordQuote(id, name, shop, total, quantity, source);
+            announceNewPricePings(previouslyTriggered);
             notice = "Saved sourced quote: " + total.toPlainString() + " for " + quantity + " item(s).";
             init();
         } catch (RuntimeException ex) {
@@ -196,9 +200,30 @@ public final class EconomyScreen extends Screen {
                 buttonWidth, Math.max(16, sy(20))).build());
     }
 
+    private Set<String> triggeredAlertIds() {
+        Set<String> ids = new HashSet<>();
+        for (EconomyWorkspace.PriceAlert alert : workspace.priceAlerts()) {
+            if (alert.triggered()) ids.add(alert.itemId());
+        }
+        return ids;
+    }
+
+    private void announceNewPricePings(Set<String> previouslyTriggered) {
+        if (minecraft == null || minecraft.player == null) return;
+        for (EconomyWorkspace.PriceAlert alert : workspace.priceAlerts()) {
+            if (alert.triggered() && !previouslyTriggered.contains(alert.itemId())) {
+                minecraft.player.displayClientMessage(Component.literal(
+                        "ECO+ price ping: " + alert.itemId() + " reached "
+                                + alert.triggeredUnitPrice().toPlainString()), false);
+            }
+        }
+    }
+
     private void addPricePing() {
         try {
+            Set<String> previouslyTriggered = triggeredAlertIds();
             workspace.addPriceAlert(value(0), new BigDecimal(value(1)));
+            announceNewPricePings(previouslyTriggered);
             notice = "Price ping saved. It triggers when a new quote is at or below your ceiling.";
         } catch (RuntimeException ex) {
             notice = "Enter a valid item ID and non-negative price ceiling.";
@@ -213,6 +238,7 @@ public final class EconomyScreen extends Screen {
             return;
         }
         String search = value(6);
+        Set<String> previouslyTriggered = triggeredAlertIds();
         fetchingMarket = true;
         notice = "Fetching read-only DonutSMP Auction House listings...";
         api.fetchMarketListings(new DonutMarketQuery(search, "lowest_price"))
@@ -242,6 +268,7 @@ public final class EconomyScreen extends Screen {
                         }
                     }
                     workspace.recordQuotes(quotes);
+                    announceNewPricePings(previouslyTriggered);
                     notice = quotes.size() + " live listing quote(s) saved with source and timestamp.";
                 }));
     }
