@@ -32,7 +32,7 @@ public final class EconomyScreen extends Screen {
     private static final int ACCENT = 0xFF63C7B2;
     private static final int WARN = 0xFFFFC779;
 
-    private enum Page { MARKET, HISTORY, CALCULATOR, INVENTORY, ALERTS, COMPARISON }
+    private enum Page { MARKET, DATABASE, HISTORY, PROFIT, BULK, QUICK, INVENTORY, ALERTS, COMPARISON }
     private final Screen parent;
     private final String initialSearch;
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
@@ -66,11 +66,14 @@ public final class EconomyScreen extends Screen {
         this.parent = parent;
         this.initialSearch = initialSearch == null ? "" : initialSearch;
         this.page = switch (initialPage == null ? "market" : initialPage.toLowerCase(Locale.ROOT)) {
-            case "calculator" -> Page.CALCULATOR;
+            case "calculator", "profit" -> Page.PROFIT;
+            case "bulk" -> Page.BULK;
+            case "quick" -> Page.QUICK;
             case "inventory" -> Page.INVENTORY;
             case "alerts" -> Page.ALERTS;
             case "comparison" -> Page.COMPARISON;
-            case "history", "database" -> Page.HISTORY;
+            case "database" -> Page.DATABASE;
+            case "history" -> Page.HISTORY;
             default -> Page.MARKET;
         };
     }
@@ -85,8 +88,8 @@ public final class EconomyScreen extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
-        String[] navLabels = {"Market", "History", "Calc", "Value", "Pings"};
-        Page[] navPages = {Page.MARKET, Page.HISTORY, Page.CALCULATOR, Page.INVENTORY, Page.ALERTS};
+        String[] navLabels = {"Market", "Items", "Profit", "Bulk", "Value"};
+        Page[] navPages = {Page.MARKET, Page.DATABASE, Page.PROFIT, Page.BULK, Page.INVENTORY};
         int navGap = 4;
         int navWidth = (panelWidth - 32 - navGap * 4) / 5;
         for (int index = 0; index < navLabels.length; index++) {
@@ -97,10 +100,16 @@ public final class EconomyScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Close"), b -> minecraft.setScreen(parent))
                 .bounds(left + panelWidth - 76, top + panelHeight - 26, 60, 18).build());
 
+        if (!isPageFeatureEnabled()) {
+            notice = pageDisabledMessage();
+            return;
+        }
         switch (page) {
             case MARKET -> initMarket();
-            case HISTORY -> initHistory();
-            case CALCULATOR -> initCalculators();
+            case DATABASE, HISTORY -> initHistory();
+            case PROFIT -> initProfitCalculator();
+            case BULK -> initBulkCalculator();
+            case QUICK -> initQuickCalculator();
             case INVENTORY -> initInventory();
             case ALERTS -> initAlerts();
             case COMPARISON -> initComparison();
@@ -110,6 +119,42 @@ public final class EconomyScreen extends Screen {
     private void open(Page next) {
         page = next;
         init();
+    }
+
+    private String requiredFeatureKey() {
+        return switch (page) {
+            case MARKET -> initialSearch.equalsIgnoreCase("spawner") ? "spawner-prices" : "market-prices";
+            case DATABASE -> "item-database";
+            case HISTORY -> "market-history";
+            case PROFIT -> "profit-calculator";
+            case BULK -> "stack-bulk-calculator";
+            case QUICK -> "quick-calculator";
+            case INVENTORY -> "inventory-value";
+            case ALERTS -> "price-pings";
+            case COMPARISON -> "shop-comparison";
+        };
+    }
+
+    private boolean isPageFeatureEnabled() {
+        var data = dev.ecoplus.features.FeatureDataStore.get();
+        if (page == Page.MARKET && initialSearch.equalsIgnoreCase("spawner")) {
+            return data.isFeatureEnabled("spawner-prices");
+        }
+        return data.isFeatureEnabled(requiredFeatureKey());
+    }
+
+    private String pageDisabledMessage() {
+        return switch (page) {
+            case MARKET -> "Market Prices is disabled in the feature directory.";
+            case DATABASE -> "Item Database is disabled in the feature directory.";
+            case HISTORY -> "Market History is disabled in the feature directory.";
+            case PROFIT -> "Profit Calculator is disabled in the feature directory.";
+            case BULK -> "Stack & Bulk Calculator is disabled in the feature directory.";
+            case QUICK -> "Quick Calculator is disabled in the feature directory.";
+            case INVENTORY -> "Inventory Value is disabled in the feature directory.";
+            case ALERTS -> "Price Pings is disabled in the feature directory.";
+            case COMPARISON -> "Shop Comparison is disabled in the feature directory.";
+        };
     }
 
     private void initMarket() {
@@ -164,7 +209,7 @@ public final class EconomyScreen extends Screen {
         fields[0].setResponder(value -> historyScroll = 0);
     }
 
-    private void initCalculators() {
+    private void initProfitCalculator() {
         int half = Math.max(100, (panelWidth - 48) / 2);
         addField(0, "Buy unit price", 88, half);
         addField(1, "Sell unit price", 88, half);
@@ -174,10 +219,40 @@ public final class EconomyScreen extends Screen {
         fields[3].setX(left + panelWidth / 2 + 2);
         addRenderableWidget(Button.builder(Component.literal("Calculate profit"), b -> calculateProfit())
                 .bounds(left + 16, top + sy(148), 130, Math.max(16, sy(20))).build());
-        addField(4, "Unit price for stack calculator", 184, panelWidth - 36);
-        addField(5, "Stacks + extra items (e.g. 2+5)", 214, panelWidth - 36);
+    }
+
+    private void initBulkCalculator() {
+        addField(0, "Price per item", 88, panelWidth - 36);
+        addField(1, "Stacks + extra items (e.g. 2+5)", 118, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Calculate bulk total"), b -> calculateBulk())
-                .bounds(left + 16, top + sy(244), 142, Math.max(16, sy(20))).build());
+                .bounds(left + 16, top + sy(150), 150, Math.max(16, sy(20))).build());
+        addRenderableWidget(Button.builder(Component.literal("Full stacks only"), b -> {
+            try {
+                long stacks = Long.parseLong(value(1));
+                notice = "Total for " + stacks + " stack(s): "
+                        + EconomyWorkspace.stackTotal(new BigDecimal(value(0)), stacks, 0).toPlainString();
+            } catch (RuntimeException ex) {
+                notice = "Enter a non-negative price and whole number of stacks.";
+            }
+        }).bounds(left + 174, top + sy(150), 138, Math.max(16, sy(20))).build());
+    }
+
+    private void initQuickCalculator() {
+        int half = Math.max(100, (panelWidth - 48) / 2);
+        addField(0, "Number A", 88, half);
+        addField(1, "Number B", 88, half);
+        fields[1].setX(left + panelWidth / 2 + 2);
+        int gap = 4;
+        int buttonWidth = Math.max(50, (panelWidth - 48 - gap * 3) / 4);
+        String[] labels = {"Add", "Subtract", "Multiply", "Divide"};
+        String[] operations = {"add", "subtract", "multiply", "divide"};
+        for (int i = 0; i < labels.length; i++) {
+            final String operation = operations[i];
+            addRenderableWidget(Button.builder(Component.literal(labels[i]),
+                    b -> calculateQuick(operation))
+                    .bounds(left + 18 + i * (buttonWidth + gap), top + sy(128),
+                            buttonWidth, Math.max(16, sy(22))).build());
+        }
     }
 
     private void calculateProfit() {
@@ -193,13 +268,32 @@ public final class EconomyScreen extends Screen {
 
     private void calculateBulk() {
         try {
-            String[] counts = value(5).replace(" ", "").split("\\+", -1);
+            String[] counts = value(1).replace(" ", "").split("\\+", -1);
             if (counts.length != 2) throw new IllegalArgumentException();
-            BigDecimal total = EconomyWorkspace.stackTotal(new BigDecimal(value(4)),
+            BigDecimal total = EconomyWorkspace.stackTotal(new BigDecimal(value(0)),
                     Long.parseLong(counts[0]), Long.parseLong(counts[1]));
             notice = "Bulk total: " + total.toPlainString();
         } catch (RuntimeException ex) {
             notice = "Enter stack counts as stacks+extra items, for example 2+5.";
+        }
+    }
+
+    private void calculateQuick(String operation) {
+        try {
+            BigDecimal a = new BigDecimal(value(0));
+            BigDecimal b = new BigDecimal(value(1));
+            BigDecimal result = switch (operation) {
+                case "add" -> dev.ecoplus.extras.CalculatorEngine.add(a, b);
+                case "subtract" -> dev.ecoplus.extras.CalculatorEngine.subtract(a, b);
+                case "multiply" -> dev.ecoplus.extras.CalculatorEngine.multiply(a, b);
+                case "divide" -> dev.ecoplus.extras.CalculatorEngine.divide(a, b, 8);
+                default -> throw new IllegalArgumentException("Unknown operation.");
+            };
+            notice = "Result: " + result.stripTrailingZeros().toPlainString();
+        } catch (ArithmeticException ex) {
+            notice = "Division by zero is not allowed.";
+        } catch (RuntimeException ex) {
+            notice = "Enter two valid decimal numbers.";
         }
     }
 
@@ -427,8 +521,11 @@ public final class EconomyScreen extends Screen {
         graphics.drawString(font, "ECO+  /  ECONOMY WORKSPACE", left + 16, top + 16, TEXT);
         graphics.drawString(font, switch (page) {
             case MARKET -> "Price tracker · save quotes or fetch read-only DonutSMP listings";
-            case HISTORY -> "Search saved items, latest prices and recorded price movement";
-            case CALCULATOR -> "Profit, fees, stack and bulk calculations";
+            case DATABASE -> "Search saved items and the latest quote for each item";
+            case HISTORY -> "Recorded price history and measured market movement";
+            case PROFIT -> "Profit, fees and margin using exact decimal arithmetic";
+            case BULK -> "Calculate 64-item stacks and extra item quantities";
+            case QUICK -> "Exact decimal arithmetic with addition, subtraction, multiply and divide";
             case INVENTORY -> "Inventory value uses recorded prices only";
             case ALERTS -> "Price pings · set a maximum price per item";
             case COMPARISON -> "Compare the latest saved quote from each source";
@@ -509,11 +606,12 @@ public final class EconomyScreen extends Screen {
             graphics.drawString(font, "Saved records: " + workspace.quoteCount()
                     + " · Increase window height to view history and comparison charts.",
                     left + 16, top + sy(184), MUTED);
-        } else if (page == Page.HISTORY) {
+        } else if (page == Page.DATABASE || page == Page.HISTORY) {
             List<EconomyWorkspace.Quote> items = workspace.latestQuotes(value(0), 100);
             List<EconomyWorkspace.Quote> matchingHistory = workspace.history(value(0));
-            graphics.drawString(font, "ITEM DATABASE · " + workspace.searchItems(value(0)).size()
-                    + " MATCHING ITEM(S)", left + 16, top + sy(126), ACCENT);
+            graphics.drawString(font, (page == Page.DATABASE ? "ITEM DATABASE" : "MARKET HISTORY")
+                    + " · " + workspace.searchItems(value(0)).size() + " MATCHING ITEM(S)",
+                    left + 16, top + sy(126), ACCENT);
             int visible = Math.max(1, Math.min(14, (panelHeight - sy(166)) / Math.max(12, sy(16))));
             int maxScroll = Math.max(0, items.size() - visible);
             historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
@@ -534,7 +632,7 @@ public final class EconomyScreen extends Screen {
                         + Math.min(items.size(), historyScroll + visible) + " of " + items.size(),
                         left + 16, top + panelHeight - sy(64), MUTED);
             }
-            if (panelWidth >= 560 && !matchingHistory.isEmpty()) {
+            if (page == Page.HISTORY && panelWidth >= 560 && !matchingHistory.isEmpty()) {
                 String selectedItem = matchingHistory.get(0).itemId();
                 List<EconomyWorkspace.Quote> series = workspace.history(selectedItem).stream()
                         .sorted(Comparator.comparing(q -> {
