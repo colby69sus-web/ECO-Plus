@@ -121,7 +121,7 @@ public final class WaypointsScreen extends Screen {
                 + " · No server requests or movement actions", left + 18, top + 38, MUTED);
         graphics.drawString(font, "YOUR LOCATIONS", left + 18, top + 146, ACCENT);
 
-        int visible = Math.max(0, Math.min(12, (panelHeight - 220) / 22));
+        int visible = Math.max(0, Math.min(12, (panelHeight - 196) / 22));
         if (data.waypoints.isEmpty()) {
             graphics.drawString(font, "No locations saved. Stand somewhere and press Save current.",
                     left + 18, top + 172, MUTED);
