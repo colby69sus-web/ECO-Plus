@@ -30,4 +30,15 @@ class EconomyEvidenceStorePrivacyTest {
         assertEquals(2, EconomyEvidenceStore.recentObservations().size());
         assertTrue(EconomyEvidenceStore.promptContext().contains("Balance: $1250"));
     }
+    @Test
+    void ordinaryCommandCapturesOnlyItsFirstResponseLine() {
+        EconomyEvidenceStore.clear();
+        EconomyEvidenceStore.recordCommand("/bal");
+        EconomyEvidenceStore.recordServerMessage("Balance: $1250", "visible chat");
+        EconomyEvidenceStore.recordServerMessage("A player joined", "visible chat");
+
+        assertEquals(2, EconomyEvidenceStore.recentObservations().size());
+        assertFalse(EconomyEvidenceStore.promptContext().contains("A player joined"));
+    }
+
 }
