@@ -575,11 +575,13 @@ public final class FeatureHubScreen extends Screen {
                         drawLine(graphics, line, y + sy(46 + i * 12));
                     }
                 } else {
-                    drawLine(graphics, "LOCAL CHAT RULES · " + data.blockedWords.size(), y + sy(78));
+                    drawLine(graphics, "LOCAL CHAT RULES · " + data.blockedWords.size(), y + sy(104));
+                    drawLine(graphics, "Phrase hiding: " + (data.chatHideMatchesEnabled ? "ON" : "OFF"),
+                            y + sy(120));
                     for (int i = 0; i < Math.min(4, data.blockedWords.size()); i++)
-                        drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(94 + i * 12));
+                        drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(138 + i * 12));
                     if (data.blockedWords.isEmpty())
-                        drawLine(graphics, "No custom rules configured.", y + sy(94));
+                        drawLine(graphics, "No custom rules configured.", y + sy(138));
                     if (panelHeight >= 340) {
                         drawLine(graphics, "Latest safety alert: "
                                 + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)),
