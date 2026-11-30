@@ -300,8 +300,8 @@ public final class FeatureHubScreen extends Screen {
                     }
                     save("Free-entry participant roster updated.");
                     init();
-                }).bounds(left + 18, bodyTop + 216, 190, 22).build());
-        addInput("Participant name (free entry)", bodyTop + 248, bodyWidth - 120);
+                }).bounds(left + 18, bodyTop + 208, 190, 22).build());
+        addInput("Participant name (free entry)", bodyTop + 240, bodyWidth - 120);
         addRenderableWidget(Button.builder(Component.literal("Add participant"), b -> {
             String name = value(fifth);
             if (data.giveawayOpen && !name.isBlank()
@@ -323,9 +323,9 @@ public final class FeatureHubScreen extends Screen {
             } else {
                 notice = "Close the giveaway and ensure it has at least one participant.";
             }
-        }).bounds(left + 18, bodyTop + 280, 164, 20).build());
+        }).bounds(left + 18, bodyTop + 272, 164, 20).build());
 
-        addInput("Local stream alert message", bodyTop + 312, 250);
+        addInput("Local stream alert message", bodyTop + 300, 250);
         addRenderableWidget(Button.builder(Component.literal("Create alert"), b -> {
             String alert = value(sixth);
             if (!alert.isBlank()) {
@@ -442,16 +442,16 @@ public final class FeatureHubScreen extends Screen {
                 drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 260);
             }
             case STREAMER -> {
-                drawLine(graphics, "AUCTION TRACKER", y + 210);
+                drawLine(graphics, "AUCTION TRACKER", y + 190);
                 drawLine(graphics, data.auctionActive
                         ? data.auctionItem + " · current bid " + data.auctionCurrentBid.toPlainString()
                         + " · " + data.auctionHighestBidder
-                        : "No active auction.", y + 230);
-                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 254);
+                        : "No active auction.", y + 210);
+                drawLine(graphics, "FREE-ENTRY GIVEAWAY ROSTER", y + 234);
                 drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
-                        + data.giveawayParticipants.size() + " participants", y + 272);
-                drawLine(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), y + 290);
-                drawLine(graphics, "Recent local alert: " + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)), y + 308);
+                        + data.giveawayParticipants.size() + " participants", y + 252);
+                drawLine(graphics, "Winner: " + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner), y + 270);
+                drawLine(graphics, "Recent local alert: " + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)), y + 288);
             }
             default -> { }
         }
