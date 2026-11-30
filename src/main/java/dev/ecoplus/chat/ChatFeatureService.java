@@ -1,0 +1,50 @@
+package dev.ecoplus.chat;
+
+import dev.ecoplus.features.FeatureDataStore;
+
+import java.util.Locale;
+
+/** Observes client-visible chat and outgoing command text without suppressing or executing anything. */
+public final class ChatFeatureService {
+    private ChatFeatureService() {}
+
+    public static void onVisibleMessage(String message) {
+        if (message == null || message.isBlank()) return;
+        FeatureDataStore data = FeatureDataStore.get();
+        if (!data.chatSafetyEnabled || !data.chatFilterEnabled) return;
+
+        ChatFilterEngine engine = new ChatFilterEngine();
+        for (String word : data.blockedWords) {
+            engine.addBlockedWord(word);
+        }
+        ChatFilterEngine.Category category = engine.classify(message);
+        if (category != ChatFilterEngine.Category.NORMAL) {
+            addAlert(data, "CHAT " + category + ": " + compact(message));
+        }
+    }
+
+    public static void onOutgoingCommand(String command) {
+        if (command == null || command.isBlank()) return;
+        FeatureDataStore data = FeatureDataStore.get();
+        if (!data.chatSafetyEnabled) return;
+        String normalized = command.startsWith("/") ? command : "/" + command;
+        ChatSafetyGuard.Risk risk = ChatSafetyGuard.inspectCommand(normalized);
+        if (risk != ChatSafetyGuard.Risk.NONE) {
+            addAlert(data, "SAFETY: " + ChatSafetyGuard.explanation(risk)
+                    + " Command: " + compact(normalized));
+        }
+    }
+
+    private static void addAlert(FeatureDataStore data, String alert) {
+        data.recentAlerts.add(0, alert);
+        while (data.recentAlerts.size() > 50) {
+            data.recentAlerts.remove(data.recentAlerts.size() - 1);
+        }
+        data.save();
+    }
+
+    private static String compact(String text) {
+        String normalized = text.replaceAll("\\s+", " ").trim();
+        return normalized.length() <= 180 ? normalized : normalized.substring(0, 177) + "...";
+    }
+}
