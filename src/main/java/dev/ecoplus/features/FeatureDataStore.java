@@ -21,6 +21,7 @@ public final class FeatureDataStore {
     public boolean extrasEnabled = true;
     public boolean farmingEnabled = true;
     public boolean chatFilterEnabled = false;
+    public boolean chatHideMatchesEnabled = false;
     public boolean secondChatEnabled = false;
     public boolean farmingSessionActive = false;
     public boolean auctionActive = false;
@@ -97,7 +98,6 @@ public final class FeatureDataStore {
                 Math.multiplyExact(delayMinutes, 60_000L));
         reminders.add(0, due + "|" + daily + "|" + safeText);
         while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
-        while (waypoints.size() > 100) waypoints.remove(waypoints.size() - 1);
         save();
     }
 
@@ -123,8 +123,6 @@ public final class FeatureDataStore {
         minuteTestResults.add(0, java.time.Instant.ofEpochMilli(nowEpochMillis)
                 + " | 60s verified payout: " + earned.toPlainString());
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
-        while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
-        while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
         minuteTestActive = false;
         minuteTestStartedAtEpochMillis = 0;
         save();
@@ -164,5 +162,8 @@ public final class FeatureDataStore {
         while (recentAlerts.size() > 50) recentAlerts.remove(0);
         while (recentChatMessages.size() > 100) recentChatMessages.remove(0);
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
+        while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
+        while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
+        while (waypoints.size() > 100) waypoints.remove(0);
     }
 }
