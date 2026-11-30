@@ -41,7 +41,7 @@ public final class EconomyWorkspace {
             BigDecimal totalPrice,
             long quantity,
             String source,
-            Instant observedAt
+            String observedAt
     ) {
         public Quote {
             if (itemId == null || itemId.isBlank() || itemId.length() > MAX_ITEM_NAME)
@@ -52,7 +52,7 @@ public final class EconomyWorkspace {
                 throw new IllegalArgumentException("A shop or source name is required.");
             if (totalPrice == null || totalPrice.signum() < 0 || quantity <= 0)
                 throw new IllegalArgumentException("Price must be non-negative and quantity must be positive.");
-            if (source == null || source.isBlank() || observedAt == null)
+            if (source == null || source.isBlank() || observedAt == null || observedAt.isBlank())
                 throw new IllegalArgumentException("Quote source and timestamp are required.");
         }
 
@@ -98,7 +98,7 @@ public final class EconomyWorkspace {
     public synchronized void recordQuote(String itemId, String displayName, String shop,
                                           BigDecimal totalPrice, long quantity, String source) {
         Quote quote = new Quote(itemId.trim().toLowerCase(Locale.ROOT), displayName.trim(),
-                shop.trim(), totalPrice, quantity, source.trim(), Instant.now());
+                shop.trim(), totalPrice, quantity, source.trim(), Instant.now().toString());
         quotes.add(0, quote);
         if (quotes.size() > MAX_QUOTES) quotes.subList(MAX_QUOTES, quotes.size()).clear();
         save();
