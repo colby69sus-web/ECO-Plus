@@ -2,7 +2,7 @@
 
 ## User experience
 
-Press the configurable J keybind to open or close the in-game assistant. Press Esc to close it. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a game-context snapshot.
+Press the configurable J keybind to open the in-game assistant. Press Esc to close it. Pressing J while the assistant is open does not close it or steal typed text. The key appears under Options → Controls → Key Binds → ECO+ Assistant. The screen is non-pausing and provides chat, provider status and a game-context snapshot.
 
 ## Implemented code
 
