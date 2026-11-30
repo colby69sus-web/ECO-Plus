@@ -142,6 +142,7 @@ public final class FeatureHubScreen extends Screen {
             case STREAMER -> "auction";
             case CHAT -> "rules";
             case EXTRAS -> "tasks";
+            case FARMING -> "session";
             default -> "track";
         };
         init();
