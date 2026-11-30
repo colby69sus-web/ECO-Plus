@@ -1,6 +1,7 @@
 package dev.ecoplus.awareness;
 
 import dev.ecoplus.economy.EconomyEvidenceStore;
+import dev.ecoplus.chat.ChatFeatureService;
 import dev.ecoplus.integration.ServerAdapter;
 import dev.ecoplus.integration.ServerAdapterRegistry;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -17,6 +18,7 @@ public final class ServerMessageCapture {
         registered = true;
 
         ClientSendMessageEvents.COMMAND.register(command -> {
+            ChatFeatureService.onOutgoingCommand(command);
             ServerAdapter adapter = ServerAdapterRegistry.selected();
             if (adapter.supports(command)) {
                 EconomyEvidenceStore.recordCommand(command);
@@ -30,8 +32,10 @@ public final class ServerMessageCapture {
                 )
         );
 
-        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) ->
-                EconomyEvidenceStore.recordServerMessage(message.getString(), "visible chat")
-        );
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
+            String text = message.getString();
+            EconomyEvidenceStore.recordServerMessage(text, "visible chat");
+            ChatFeatureService.onVisibleMessage(text);
+        });
     }
 }
