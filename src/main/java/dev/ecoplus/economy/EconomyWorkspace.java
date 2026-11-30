@@ -185,8 +185,9 @@ public final class EconomyWorkspace {
         String query = normalizeQuery(itemIdOrName);
         if (query.isBlank()) return List.of();
         String id = canonicalItemId(query);
-        boolean queryIsId = query.contains(":")
-                || query.matches("[a-z0-9_./-]+");
+        boolean exactIdExists = sourceQuotes.stream().filter(java.util.Objects::nonNull)
+                .anyMatch(quote -> canonicalItemId(quote.itemId()).equals(id));
+        boolean queryIsId = query.contains(":") || exactIdExists;
         Map<String, Quote> latestByShop = new LinkedHashMap<>();
         for (Quote quote : sourceQuotes) {
             if (quote == null) continue;
