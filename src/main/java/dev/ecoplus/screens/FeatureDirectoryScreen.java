@@ -62,7 +62,7 @@ public final class FeatureDirectoryScreen extends Screen {
             new Tile("STUDIOS & COSMETICS", "Texture mixer", "Preview non-combat resource-pack categories", "IN DEVELOPMENT", ""),
             new Tile("STUDIOS & COSMETICS", "Totem studio", "Custom cosmetic preview", "IN DEVELOPMENT", ""),
             new Tile("STUDIOS & COSMETICS", "Armour trim planner", "Plan defensive armour trim combinations", "IN DEVELOPMENT", ""),
-            new Tile("WORLD & WAYPOINTS", "Local waypoints", "Private coordinate bookmarks on this device", "IN DEVELOPMENT", ""),
+            new Tile("WORLD & WAYPOINTS", "Local waypoints", "Private coordinate bookmarks on this device", "READY", "waypoints"),
             new Tile("WORLD & WAYPOINTS", "RTP map", "Needs a trusted, server-specific landing-point source", "SOURCE NEEDED", "")
     );
 
@@ -251,6 +251,7 @@ public final class FeatureDirectoryScreen extends Screen {
             case "chat" -> new FeatureHubScreen(this, "CHAT");
             case "colour" -> new ColorCodeScreen(this);
             case "reminders" -> new ReminderScreen(this);
+            case "waypoints" -> new WaypointsScreen(this);
             case "extras" -> new FeatureHubScreen(this, "EXTRAS");
             case "farming" -> new FeatureHubScreen(this, "FARMING");
             default -> null;
