@@ -187,8 +187,8 @@ public final class FeatureHubScreen extends Screen {
 
     private void addCardButton(String title, String description, Page target,
                                int x, int y, int w, int h) {
-        addRenderableWidget(Button.builder(Component.literal("Open  →"), b -> navigate(target))
-                .bounds(x + w - 88, y + h - 28, 76, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Open"), b -> navigate(target))
+                .bounds(x + w - 60, y + h - 18, 52, 14).build());
     }
 
     private void initExtras() {
@@ -530,7 +530,7 @@ public final class FeatureHubScreen extends Screen {
             graphics.drawString(font, enabled ? "ENABLED" : "DISABLED",
                     x + w - 76, y + 43, enabled ? GOOD : MUTED);
         } else {
-            graphics.drawString(font, enabled ? "ENABLED" : "DISABLED",
+            graphics.drawString(font, enabled ? "ON" : "OFF",
                     x + 12, y + 25, enabled ? GOOD : MUTED);
         }
     }
