@@ -283,7 +283,8 @@ public final class FeatureDirectoryScreen extends Screen {
         Screen next = switch (tile.destination()) {
             case "economy" -> new EconomyScreen(this);
             case "comparison" -> new EconomyScreen(this, "comparison");
-            case "database", "history" -> new EconomyScreen(this, "history");
+            case "database" -> new EconomyScreen(this, "database");
+            case "history" -> new EconomyScreen(this, "history");
             case "spawners" -> new EconomyScreen(this, "market", "spawner");
             case "worth" -> new WorthImportScreen(this);
             case "sound" -> new SoundControlsScreen(this);
