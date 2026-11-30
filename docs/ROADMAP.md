@@ -68,3 +68,19 @@
 - [ ] Prepare Modrinth project page after release quality checks.
 
 A task is marked complete only when its acceptance check passes. API parsers are validated against documented schema examples and unit fixtures; live access still requires a user-generated key and a DonutSMP test session.
+
+## Phase 7 — Feature Hub expansion
+- [x] Add a unified Feature Hub with Overview, Streamer, Chat & Safety, Extras and Farming pages.
+- [x] Add O keybinding for the Feature Hub; retain J for the AI Assistant.
+- [x] Add local persistent module preferences and feature data.
+- [x] Add local tasks and exact multiplication calculator UI.
+- [x] Add optional visible-chat advertisement/custom-word alerts and outgoing payment/teleport command warnings.
+- [x] Add farming session timer, manually verified payout/item totals and revenue-per-hour display.
+- [x] Add manually verified auction bid tracking and free-entry giveaway roster/winner selection.
+- [x] Add local stream alert composer and bounded alert history.
+- [x] Stop active farming session timing on multiplayer disconnect.
+- [ ] Run CI successfully on the final feature-hub commit after all UI refinements.
+- [ ] Review the interface in a real Minecraft client at 854×480, 1280×720 and 1920×1080.
+- [ ] Validate chat event handling and farming data entry on live supported servers.
+- [ ] Add OBS/donation-provider integration only after provider requirements and authorization are established.
+- [ ] Add configurable scheduled reminders and a reminder notification surface.
