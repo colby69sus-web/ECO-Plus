@@ -253,14 +253,14 @@ public final class FeatureHubScreen extends Screen {
             return;
         }
 
-        addRenderableWidget(Button.builder(Component.literal("Chat filter: "
+        addRenderableWidget(Button.builder(Component.literal("Phrase alerts: "
                         + (data.chatFilterEnabled ? "ON" : "OFF")), b -> {
             data.chatFilterEnabled = !data.chatFilterEnabled;
-            save("Chat filter preference updated.");
+            save("Phrase alert preference updated.");
             init();
         }).bounds(left + 18, bodyTop, 160, 20).build());
 
-        addInput("Word or phrase to highlight", bodyTop + sy(26), bodyWidth - 104);
+        addInput("Word or phrase to highlight / hide", bodyTop + sy(26), bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
             String rule = value(primary).toLowerCase(Locale.ROOT);
             if (rule.length() > 48) {
@@ -275,15 +275,25 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + panelWidth - 118, bodyTop + sy(26), 100, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Clear all rules"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("Clear rules"), b -> {
             data.blockedWords.clear();
-            save("Chat rules cleared.");
+            save("Custom chat rules cleared.");
             init();
         }).bounds(left + 18, bodyTop + sy(52), 120, 18).build());
 
         addRenderableWidget(Button.builder(Component.literal("Text format helper"), b ->
                 minecraft.setScreen(new ColorCodeScreen(this)))
-                .bounds(left + 146, bodyTop + sy(52), 150, 18).build());
+                .bounds(left + 146, bodyTop + sy(52),
+                        Math.max(96, panelWidth - 164), 18).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Hide matched lines: "
+                        + (data.chatHideMatchesEnabled ? "ON" : "OFF")), b -> {
+            data.chatHideMatchesEnabled = !data.chatHideMatchesEnabled;
+            save(data.chatHideMatchesEnabled
+                    ? "Custom phrase matches will be hidden from local chat."
+                    : "Custom phrase matches will remain visible.");
+            init();
+        }).bounds(left + 18, bodyTop + sy(78), 160, 18).build());
     }
 
     private void initFarming() {
@@ -549,17 +559,18 @@ public final class FeatureHubScreen extends Screen {
         switch (page) {
             case EXTRAS -> {
                 if (subSection.equals("calculator")) {
-                    drawLine(graphics, "EXACT DECIMAL CALCULATOR", y + sy(56));
-                    drawLine(graphics, "Enter two numbers above and select Multiply.", y + sy(74));
-                    drawLine(graphics, "The result appears in the message line at the bottom.", y + sy(90));
+                    drawLine(graphics, "EXACT DECIMAL CALCULATOR", y + sy(52));
+                    drawLine(graphics, "Enter two numbers above and select Multiply.", y + sy(70));
+                    drawLine(graphics, "Result appears in the notice line below.", y + sy(86));
                 } else {
-                    drawLine(graphics, "TASKS · " + data.tasks.size(), y + sy(54));
-                    int count = Math.min(5, data.tasks.size());
-                    if (count == 0) drawLine(graphics, "No tasks yet. Add a task above.", y + sy(72));
-                    for (int i = 0; i < count; i++) {
+                    drawLine(graphics, "TASKS · " + data.tasks.size(), y + sy(48));
+                    int available = Math.max(0, Math.min(5, (panelHeight - 238) / 14));
+                    if (available == 0) drawLine(graphics, "Open a taller window to view tasks.", y + sy(66));
+                    if (data.tasks.isEmpty()) drawLine(graphics, "No tasks yet. Add one above.", y + sy(66));
+                    for (int i = 0; i < Math.min(available, data.tasks.size()); i++) {
                         String task = data.tasks.get(i);
                         if (task.length() > 68) task = task.substring(0, 65) + "...";
-                        drawLine(graphics, "• " + task, y + sy(72 + i * 13));
+                        drawLine(graphics, "• " + task, y + sy(66 + i * 14));
                     }
                 }
             }
@@ -567,25 +578,32 @@ public final class FeatureHubScreen extends Screen {
                 if (subSection.equals("second")) {
                     drawLine(graphics, "SECOND CHAT · " + (data.secondChatEnabled ? "CAPTURING" : "OFF"),
                             y + sy(28));
-                    int count = Math.min(6, data.recentChatMessages.size());
-                    if (count == 0) drawLine(graphics, "No captured messages yet.", y + sy(46));
-                    for (int i = 0; i < count; i++) {
+                    int available = Math.max(0, Math.min(6, (panelHeight - 226) / 13));
+                    if (available == 0) drawLine(graphics, "Open a taller window to view message history.", y + sy(46));
+                    if (data.recentChatMessages.isEmpty())
+                        drawLine(graphics, "No captured messages yet.", y + sy(46));
+                    for (int i = 0; i < Math.min(available, data.recentChatMessages.size()); i++) {
                         String line = data.recentChatMessages.get(i);
                         if (line.length() > 76) line = line.substring(0, 73) + "...";
-                        drawLine(graphics, line, y + sy(46 + i * 12));
+                        drawLine(graphics, line, y + sy(46 + i * 13));
                     }
                 } else {
-                    drawLine(graphics, "LOCAL CHAT RULES · " + data.blockedWords.size(), y + sy(104));
-                    drawLine(graphics, "Phrase hiding: " + (data.chatHideMatchesEnabled ? "ON" : "OFF"),
-                            y + sy(120));
-                    for (int i = 0; i < Math.min(4, data.blockedWords.size()); i++)
-                        drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(138 + i * 12));
-                    if (data.blockedWords.isEmpty())
-                        drawLine(graphics, "No custom rules configured.", y + sy(138));
-                    if (panelHeight >= 340) {
-                        drawLine(graphics, "Latest safety alert: "
-                                + (data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0)),
-                                y + sy(154));
+                    drawLine(graphics, "CUSTOM RULES · " + data.blockedWords.size(), y + sy(48));
+                    drawLine(graphics, "Phrase alerts: " + (data.chatFilterEnabled ? "ON" : "OFF")
+                                    + " · Hide matches: " + (data.chatHideMatchesEnabled ? "ON" : "OFF"),
+                            y + sy(64));
+                    int available = Math.max(0, Math.min(4, (panelHeight - 260) / 13));
+                    if (data.blockedWords.isEmpty()) {
+                        drawLine(graphics, "Add your first phrase above.", y + sy(82));
+                    } else {
+                        for (int i = 0; i < Math.min(available, data.blockedWords.size()); i++) {
+                            drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(82 + i * 13));
+                        }
+                    }
+                    if (panelHeight >= 360) {
+                        String alert = data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0);
+                        if (alert.length() > 72) alert = alert.substring(0, 69) + "...";
+                        drawLine(graphics, "Latest local alert: " + alert, y + sy(150));
                     }
                 }
             }
@@ -611,16 +629,17 @@ public final class FeatureHubScreen extends Screen {
             case STREAMER -> {
                 switch (subSection) {
                     case "giveaway" -> {
-                        drawLine(graphics, "FREE-ENTRY GIVEAWAY", y + sy(78));
+                        drawLine(graphics, "FREE-ENTRY PARTICIPANTS", y + sy(48));
                         drawLine(graphics, (data.giveawayOpen ? "Open" : "Closed") + " · "
-                                + data.giveawayParticipants.size() + " participants", y + sy(94));
+                                + data.giveawayParticipants.size() + " participants", y + sy(64));
                         drawLine(graphics, "Winner: "
                                 + (data.giveawayWinner.isBlank() ? "Not selected" : data.giveawayWinner),
-                                y + sy(110));
+                                y + sy(80));
                     }
                     case "alerts" -> {
                         drawLine(graphics, "LATEST LOCAL ALERTS", y + sy(48));
-                        for (int i = 0; i < Math.min(5, data.recentAlerts.size()); i++) {
+                        int available = Math.max(0, Math.min(5, (panelHeight - 230) / 13));
+                        for (int i = 0; i < Math.min(available, data.recentAlerts.size()); i++) {
                             String alert = data.recentAlerts.get(i);
                             if (alert.length() > 76) alert = alert.substring(0, 73) + "...";
                             drawLine(graphics, alert, y + sy(66 + i * 13));
@@ -629,11 +648,11 @@ public final class FeatureHubScreen extends Screen {
                             drawLine(graphics, "No alerts saved yet.", y + sy(66));
                     }
                     default -> {
-                        drawLine(graphics, "LIVE AUCTION", y + sy(104));
+                        drawLine(graphics, "LIVE AUCTION", y + sy(82));
                         drawLine(graphics, data.auctionActive
                                 ? data.auctionItem + " · " + data.auctionCurrentBid.toPlainString()
                                     + " · " + data.auctionHighestBidder
-                                : "No active auction.", y + sy(120));
+                                : "No active auction.", y + sy(98));
                     }
                 }
             }
