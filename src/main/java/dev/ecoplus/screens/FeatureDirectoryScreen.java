@@ -35,7 +35,7 @@ public final class FeatureDirectoryScreen extends Screen {
     private static final List<Tile> TILES = List.of(
             new Tile("TRADING & ECONOMY", "Market prices", "Saved quotes, market history and item search", "READY", "economy"),
             new Tile("TRADING & ECONOMY", "Profit calculator", "Buy, sell, quantity, fees and margin", "READY", "calculator"),
-            new Tile("TRADING & ECONOMY", "Shop comparison", "Compare latest saved quote per shop", "READY", "economy"),
+            new Tile("TRADING & ECONOMY", "Shop comparison", "Compare latest saved quote per shop", "READY", "comparison"),
             new Tile("TRADING & ECONOMY", "Item database", "Search the items you have price records for", "READY", "economy"),
             new Tile("TRADING & ECONOMY", "Inventory value", "Value inventory from recorded prices only", "READY", "inventory"),
             new Tile("TRADING & ECONOMY", "Stack & bulk calculator", "64-item stacks and extra item quantities", "READY", "calculator"),
