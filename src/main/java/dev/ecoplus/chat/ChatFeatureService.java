@@ -32,7 +32,8 @@ public final class ChatFeatureService {
         if (message == null || message.isBlank()) return;
         FeatureDataStore data = FeatureDataStore.get();
         boolean changed = false;
-        if (data.secondChatEnabled && data.isFeatureEnabled("second-chat-panel")) {
+        if (data.chatSafetyEnabled && data.secondChatEnabled
+                && data.isFeatureEnabled("second-chat-panel")) {
             data.recentChatMessages.add(0, java.time.Instant.now() + " | " + compact(message));
             while (data.recentChatMessages.size() > 100) {
                 data.recentChatMessages.remove(data.recentChatMessages.size() - 1);
