@@ -85,7 +85,7 @@ public final class FeatureHubScreen extends Screen {
         sixth = null;
         panelWidth = Math.min(820, Math.max(280, width - 16));
         panelHeight = Math.min(560, Math.max(220, height - 16));
-        verticalScale = Math.max(0.72f, Math.min(1.0f, (panelHeight - 110) / 420.0f));
+        verticalScale = Math.max(0.50f, Math.min(1.0f, (panelHeight - 110) / 420.0f));
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         bodyTop = top + switch (page) {
@@ -338,11 +338,9 @@ public final class FeatureHubScreen extends Screen {
                 BigDecimal amount = new BigDecimal(value(primary));
                 long count = Long.parseLong(value(secondary));
                 if (amount.signum() < 0 || count < 0) throw new NumberFormatException();
-                data.farmingRevenue = data.farmingRevenue.add(amount);
-                data.farmingLifetimeRevenue = data.farmingLifetimeRevenue.add(amount);
-                data.farmingItems = Math.addExact(data.farmingItems, count);
-                data.farmingPayoutCount++;
-                save("Payout recorded. Values are user-verified.");
+                data.recordVerifiedPayout(amount, count, System.currentTimeMillis());
+                notice = "Payout recorded. Values are user-verified.";
+                init();
                 primary.setValue("");
                 secondary.setValue("");
                 init();
@@ -353,8 +351,13 @@ public final class FeatureHubScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
                         ? "Cancel 60s test" : "Start 60s test"), b -> {
+            if (!data.minuteTestActive && !data.farmingSessionActive) {
+                notice = "Start the farming session before starting a 60-second active-time test.";
+                return;
+            }
             data.toggleMinuteTest(System.currentTimeMillis());
-            notice = data.minuteTestActive ? "60-second sample started." : "60-second sample cancelled.";
+            notice = data.minuteTestActive ? "60 active seconds will be measured while the session is running."
+                    : "60-second sample cancelled.";
             init();
         }).bounds(left + 154, bodyTop + sy(52),
                 Math.max(96, panelWidth - 172), 18).build());
@@ -365,7 +368,9 @@ public final class FeatureHubScreen extends Screen {
             data.farmingItems = 0;
             data.farmingPayoutCount = 0;
             data.farmingElapsedMillis = 0;
-            save("Current session totals reset. Lifetime totals were kept.");
+            data.farmingSessionActive = false;
+            data.farmingStartedAtEpochMillis = 0;
+            save("Current session totals reset. Lifetime and 24-hour payout history were kept.");
             init();
         }).bounds(left + 18, bodyTop + sy(78), 130, 18).build());
     }
@@ -570,7 +575,6 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void renderPageDetails(GuiGraphics graphics) {
-        if (panelHeight < 360) return;
         int y = bodyTop + sy(2);
         switch (page) {
             case EXTRAS -> {
@@ -633,10 +637,11 @@ public final class FeatureHubScreen extends Screen {
                         + " · Items: " + data.farmingItems, y + sy(104));
                 drawLine(graphics, "Session: " + (elapsed / 60000) + " min · Per hour: " + hourly
                         + " · Lifetime: " + data.farmingLifetimeRevenue.toPlainString(), y + sy(118));
-                if (panelHeight >= 340) {
+                drawLine(graphics, "Last 24h: " + data.farmingRevenueLast24Hours(System.currentTimeMillis()).toPlainString()
+                        + " · Items: " + data.farmingItemsLast24Hours(System.currentTimeMillis()), y + sy(132));
+                if (panelHeight >= 300) {
                     String test = data.minuteTestActive
-                            ? "RUNNING · " + Math.max(0, 60 - (System.currentTimeMillis()
-                                    - data.minuteTestStartedAtEpochMillis) / 1000) + "s left"
+                            ? "RUNNING · " + Math.max(0, 60 - data.minuteTestAccumulatedMillis / 1000) + "s active time left"
                             : data.minuteTestResults.isEmpty() ? "No minute-test sample yet"
                                     : data.minuteTestResults.get(0);
                     drawLine(graphics, "60-second sample: " + test, y + sy(138));
