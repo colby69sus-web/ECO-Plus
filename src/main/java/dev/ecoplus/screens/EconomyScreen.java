@@ -175,8 +175,7 @@ public final class EconomyScreen extends Screen {
     }
 
     private void recordQuote() {
-        if (!dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("market-prices")
-                && !dev.ecoplus.features.FeatureDataStore.get().isFeatureEnabled("spawner-prices")) {
+        if (!isPageFeatureEnabled()) {
             notice = "Price recording is disabled in the feature directory.";
             return;
         }
