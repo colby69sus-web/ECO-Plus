@@ -215,6 +215,23 @@ public final class FeatureHubScreen extends Screen {
             save("Chat rules cleared.");
             init();
         }).bounds(left + 18, bodyTop + sy(92), 120, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Second chat: "
+                        + (data.secondChatEnabled ? "ON" : "OFF")), b -> {
+            data.secondChatEnabled = !data.secondChatEnabled;
+            save(data.secondChatEnabled ? "Second chat capture enabled." : "Second chat capture disabled.");
+            init();
+        }).bounds(left + 18, bodyTop + sy(122), 150, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Clear chat history"), b -> {
+            data.recentChatMessages.clear();
+            save("Second chat history cleared.");
+            init();
+        }).bounds(left + 176, bodyTop + sy(122), 140, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Text format helper"), b ->
+                minecraft.setScreen(new ColorCodeScreen(this)))
+                .bounds(left + 18, bodyTop + sy(152), 150, 20).build());
     }
 
     private void initFarming() {
@@ -459,6 +476,15 @@ public final class FeatureHubScreen extends Screen {
                 for (int i = 0; i < Math.min(4, data.recentAlerts.size()); i++)
                     drawLine(graphics, data.recentAlerts.get(i), y + 244 + i * 13);
                 drawLine(graphics, "Messages remain visible; rules create local alerts only.", y + 300);
+                drawLine(graphics, "SECOND CHAT · " + (data.secondChatEnabled ? "CAPTURING" : "OFF"),
+                        y + 322);
+                int messageCount = Math.min(6, data.recentChatMessages.size());
+                if (messageCount == 0) drawLine(graphics, "No captured messages yet.", y + 340);
+                for (int i = 0; i < messageCount; i++) {
+                    String line = data.recentChatMessages.get(i);
+                    if (line.length() > 88) line = line.substring(0, 85) + "...";
+                    drawLine(graphics, line, y + 340 + i * 13);
+                }
             }
             case FARMING -> {
                 drawLine(graphics, "SESSION TOTALS", y + 174);
