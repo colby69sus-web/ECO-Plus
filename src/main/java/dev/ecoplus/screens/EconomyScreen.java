@@ -29,7 +29,7 @@ public final class EconomyScreen extends Screen {
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
     private Page page = Page.MARKET;
     private int left, top, panelWidth, panelHeight;
-    private EditBox[] fields = new EditBox[6];
+    private EditBox[] fields = new EditBox[7];
     private String notice = "Prices are local records unless a verified server source is shown.";
 
     public EconomyScreen(Screen parent) {
@@ -40,7 +40,7 @@ public final class EconomyScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        fields = new EditBox[6];
+        fields = new EditBox[7];
         panelWidth = Math.min(760, Math.max(280, width - 16));
         panelHeight = Math.min(500, Math.max(220, height - 16));
         left = (width - panelWidth) / 2;
@@ -76,10 +76,10 @@ public final class EconomyScreen extends Screen {
         fields[4].setX(left + panelWidth / 2 + 2);
         addField(5, "Source detail (manual / official API)", 198, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Save price record"), b -> recordQuote())
-                .bounds(left + 16, 228, 132, 20).build());
-        addField(0, "Search item history", 270, panelWidth - 36);
+                .bounds(left + 16, top + 228, 132, 20).build());
+        addField(6, "Search item history", 270, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Compare shops"), b -> showComparison())
-                .bounds(left + 16, 300, 120, 20).build());
+                .bounds(left + 16, top + 300, 120, 20).build());
     }
 
     private void recordQuote() {
@@ -112,11 +112,11 @@ public final class EconomyScreen extends Screen {
         addField(2, "Quantity", 148, Math.max(100, (panelWidth - 48) / 2));
         addField(3, "Fee percent (0 if none)", 178, Math.max(100, (panelWidth - 48) / 2));
         addRenderableWidget(Button.builder(Component.literal("Calculate profit"), b -> calculateProfit())
-                .bounds(left + 16, 210, 130, 20).build());
+                .bounds(left + 16, top + 210, 130, 20).build());
         addField(4, "Unit price for stack calculator", 260, panelWidth - 36);
         addField(5, "Stacks (64 each) + extra items (e.g. 2+5)", 290, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Calculate bulk total"), b -> calculateBulk())
-                .bounds(left + 16, 320, 142, 20).build());
+                .bounds(left + 16, top + 320, 142, 20).build());
     }
 
     private void calculateProfit() {
@@ -171,7 +171,7 @@ public final class EconomyScreen extends Screen {
     }
 
     private void addField(int index, String hint, int y, int fieldWidth) {
-        EditBox box = addRenderableWidget(new EditBox(font, left + 18, y,
+        EditBox box = addRenderableWidget(new EditBox(font, left + 18, top + y,
                 Math.max(100, Math.min(fieldWidth, panelWidth - 36)), 20, Component.literal(hint)));
         box.setMaxLength(120);
         box.setHint(Component.literal(hint));
@@ -196,7 +196,7 @@ public final class EconomyScreen extends Screen {
         }, left + 16, top + 32, MUTED);
         if (page == Page.MARKET) {
             graphics.drawString(font, "Recent price history", left + 16, top + 344, ACCENT);
-            List<EconomyWorkspace.Quote> history = workspace.history(value(0));
+            List<EconomyWorkspace.Quote> history = workspace.history(value(6));
             for (int i = 0; i < Math.min(5, history.size()); i++) {
                 var quote = history.get(i);
                 graphics.drawString(font, quote.displayName() + " · " + quote.shop() + " · "
