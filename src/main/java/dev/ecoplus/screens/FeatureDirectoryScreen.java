@@ -300,7 +300,8 @@ public final class FeatureDirectoryScreen extends Screen {
             case "reminders" -> new ReminderScreen(this);
             case "waypoints" -> new WaypointsScreen(this);
             case "extras" -> new FeatureHubScreen(this, "EXTRAS");
-            case "farming" -> new FeatureHubScreen(this, "FARMING");
+            case "farming" -> new FeatureHubScreen(this, "FARMING", "session");
+            case "farming-minute" -> new FeatureHubScreen(this, "FARMING", "minute");
             default -> null;
         };
         if (next != null) minecraft.setScreen(next);
