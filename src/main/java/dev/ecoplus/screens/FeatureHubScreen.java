@@ -58,7 +58,11 @@ public final class FeatureHubScreen extends Screen {
         bodyTop = top + 88;
         bodyWidth = panelWidth - 48;
 
-        // Compact two-row navigation. The assistant action stays in the header,
+        addRenderableWidget(Button.builder(Component.literal("Economy"),
+                b -> minecraft.setScreen(new EconomyScreen(this)))
+                .bounds(left + panelWidth - 236, top + 12, 90, 20).build());
+
+        // Compact navigation. The assistant action stays in the header,
         // so tabs never collide with it on narrow Minecraft GUI resolutions.
         addRenderableWidget(Button.builder(Component.literal("AI Assistant [J]"),
                 b -> minecraft.setScreen(new AssistantScreen(null)))
