@@ -25,12 +25,14 @@ public final class ServerMessageCapture {
             }
         });
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
-                EconomyEvidenceStore.recordServerMessage(
-                        message.getString(),
-                        overlay ? "server action bar" : "server message"
-                )
-        );
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            String text = message.getString();
+            EconomyEvidenceStore.recordServerMessage(
+                    text,
+                    overlay ? "server action bar" : "server message"
+            );
+            ChatFeatureService.onVisibleMessage(text);
+        });
 
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
             String text = message.getString();
