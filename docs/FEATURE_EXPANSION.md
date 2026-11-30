@@ -7,7 +7,7 @@ This document describes the current implementation on the ECO+ 0.4.0 feature bra
 - Search-first grouped tile directory opened with **O**.
 - Adaptive one-to-four-column layout, text fitting and mouse-wheel scrolling.
 - Left-click opens a module; right-click saves its ON/OFF state.
-- Disabled tiles cannot be opened. Background chat, reminder, durability and HUD services respect their related feature toggles.
+- Disabled tiles cannot be opened. Background chat, reminder, durability and HUD services respect their related feature toggles. Economy calculator pages also check their individual feature switches.
 - Individual module screens are opened from the relevant tiles rather than cramming every control into one long page.
 
 ## Economy workspace
@@ -17,9 +17,9 @@ Implemented:
 - Latest quote per item and searchable item records derived from saved quotes.
 - Latest-per-shop comparison and a simple chart from recorded market observations.
 - Seven-day percentage change only when a quote at/before the comparison date exists.
-- Exact BigDecimal profit, fee, margin, multiplication and 64-item stack/bulk calculations.
+- Exact BigDecimal profit, fee and margin; a four-operation calculator; and a separate 64-item stack/bulk calculator.
 - Inventory value from saved unit prices, with unknown item types shown separately.
-- Per-item price-ceiling alerts; new saved quotes can trigger local chat notifications.
+- Per-item price-ceiling alerts; a new saved quote from a manual entry or market refresh can trigger a local chat notification. Alerts do not poll the server continuously in the background.
 - Optional economy HUD for watched price / quote count and verified farming revenue.
 - Read-only DonutSMP Auction House fetch with a configured `DONUTSMP_API_KEY`.
 
@@ -48,7 +48,7 @@ Not implemented:
 Implemented:
 - Optional classification/alerts for visible messages and player-defined phrases.
 - Opt-in local hiding for custom phrase matches; off by default.
-- Local second-chat message history, enabled separately.
+- Local second-chat message history, enabled separately; it is not a separate live chat overlay.
 - Warnings for outgoing payment/teleport commands.
 - Color-code preview and copy helper.
 
