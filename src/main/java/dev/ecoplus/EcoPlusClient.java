@@ -5,6 +5,8 @@ import dev.ecoplus.ai.AssistantService;
 import dev.ecoplus.awareness.GameContextSnapshot;
 import dev.ecoplus.awareness.ServerMessageCapture;
 import dev.ecoplus.config.AssistantConfig;
+import dev.ecoplus.features.FeatureDataStore;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import dev.ecoplus.screens.AssistantScreen;
 import dev.ecoplus.screens.FeatureHubScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -51,6 +53,17 @@ public final class EcoPlusClient implements ClientModInitializer {
                         category
                 )
         );
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            FeatureDataStore data = FeatureDataStore.get();
+            if (data.farmingSessionActive) {
+                data.farmingElapsedMillis += Math.max(0,
+                        System.currentTimeMillis() - data.farmingStartedAtEpochMillis);
+                data.farmingSessionActive = false;
+                data.farmingStartedAtEpochMillis = 0;
+                data.save();
+            }
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openAssistantKey.consumeClick()) {
