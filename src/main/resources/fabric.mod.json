@@ -3,7 +3,7 @@
   "id": "ecoplus",
   "version": "${version}",
   "name": "ECO+",
-  "description": "A client-side economy companion for Minecraft ECO servers.",
+  "description": "A client-side Minecraft economy companion and game-aware AI assistant.",
   "authors": [
     "ECO+ Contributors"
   ],
