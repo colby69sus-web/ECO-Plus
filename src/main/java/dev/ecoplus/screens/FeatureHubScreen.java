@@ -70,6 +70,8 @@ public final class FeatureHubScreen extends Screen {
                     ? requestedSection : defaultSection;
             case "tasks", "calculator" -> this.page == Page.EXTRAS
                     ? requestedSection : defaultSection;
+            case "track", "minute" -> this.page == Page.FARMING
+                    ? requestedSection : defaultSection;
             default -> defaultSection;
         };
     }
@@ -148,12 +150,14 @@ public final class FeatureHubScreen extends Screen {
             case STREAMER -> new String[]{"Auction", "Giveaway", "Alerts"};
             case CHAT -> new String[]{"Rules", "Second chat"};
             case EXTRAS -> new String[]{"To-do", "Calculator"};
+            case FARMING -> new String[]{"Session", "Minute test"};
             default -> new String[0];
         };
         String[] ids = switch (page) {
             case STREAMER -> new String[]{"auction", "giveaway", "alerts"};
             case CHAT -> new String[]{"rules", "second"};
             case EXTRAS -> new String[]{"tasks", "calculator"};
+            case FARMING -> new String[]{"track", "minute"};
             default -> new String[0];
         };
         if (labels.length == 0) return;
@@ -313,6 +317,28 @@ public final class FeatureHubScreen extends Screen {
 
     private void initFarming() {
         if (!data.farmingEnabled) return;
+
+        if (subSection.equals("minute")) {
+            addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
+                            ? "Cancel 60s test" : "Start 60s test"), b -> {
+                if (!data.minuteTestActive && !data.farmingSessionActive) {
+                    notice = "Start the farming session first. Only active session time is counted.";
+                    return;
+                }
+                data.toggleMinuteTest(System.currentTimeMillis());
+                notice = data.minuteTestActive ? "60 active seconds will be measured while the session runs."
+                        : "60-second sample cancelled.";
+                init();
+            }).bounds(left + 18, bodyTop, Math.min(190, bodyWidth - 12), 20).build());
+
+            addRenderableWidget(Button.builder(Component.literal("Clear samples"), b -> {
+                data.minuteTestResults.clear();
+                save("Minute-test history cleared.");
+                init();
+            }).bounds(left + 18, bodyTop + sy(28), 120, 18).build());
+            return;
+        }
+
         addRenderableWidget(Button.builder(Component.literal("Session: "
                         + (data.farmingSessionActive ? "RUNNING" : "STOPPED")), b -> {
             long now = System.currentTimeMillis();
@@ -348,19 +374,6 @@ public final class FeatureHubScreen extends Screen {
                 notice = "Enter a non-negative payout and whole-number item count.";
             }
         }).bounds(left + 18, bodyTop + sy(52), 130, 18).build());
-
-        addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
-                        ? "Cancel 60s test" : "Start 60s test"), b -> {
-            if (!data.minuteTestActive && !data.farmingSessionActive) {
-                notice = "Start the farming session before starting a 60-second active-time test.";
-                return;
-            }
-            data.toggleMinuteTest(System.currentTimeMillis());
-            notice = data.minuteTestActive ? "60 active seconds will be measured while the session is running."
-                    : "60-second sample cancelled.";
-            init();
-        }).bounds(left + 154, bodyTop + sy(52),
-                Math.max(96, panelWidth - 172), 18).build());
 
         addRenderableWidget(Button.builder(Component.literal("Reset totals"), b -> {
             if (data.minuteTestActive) data.cancelMinuteTest();
@@ -591,7 +604,7 @@ public final class FeatureHubScreen extends Screen {
                     drawLine(graphics, "TASKS · " + data.tasks.size(), y + sy(48));
                     int available = Math.max(0, Math.min(5, (panelHeight - 238) / 14));
                     if (available == 0) drawLine(graphics, "Open a taller window to view tasks.", y + sy(66));
-                    if (data.tasks.isEmpty()) drawLine(graphics, "No tasks yet. Add one above.", y + sy(66));
+                    if (data.tasks.isEmpty()) drawLine(graphics, "No tasks yet. Add a task above.", y + sy(66));
                     for (int i = 0; i < Math.min(available, data.tasks.size()); i++) {
                         String task = data.tasks.get(i);
                         if (task.length() > 68) task = task.substring(0, 65) + "...";
@@ -628,28 +641,44 @@ public final class FeatureHubScreen extends Screen {
                     if (panelHeight >= 420) {
                         String alert = data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0);
                         if (alert.length() > 72) alert = alert.substring(0, 69) + "...";
-                        drawLine(graphics, "Latest local alert: " + alert, y + sy(150));
+                        drawLine(graphics, "Latest local alert: " + alert, y + sy(206));
                     }
                 }
             }
             case FARMING -> {
-                long elapsed = data.farmingElapsedMillis + (data.farmingSessionActive
-                        ? Math.max(0, System.currentTimeMillis() - data.farmingStartedAtEpochMillis) : 0);
-                String hourly = elapsed < 60000 ? "collecting"
-                        : data.farmingRevenue.divide(BigDecimal.valueOf(elapsed / 3600000.0),
-                                2, RoundingMode.HALF_UP).toPlainString();
-                drawLine(graphics, "Verified revenue: " + data.farmingRevenue.toPlainString()
-                        + " · Items: " + data.farmingItems, y + sy(104));
-                drawLine(graphics, "Session: " + (elapsed / 60000) + " min · Per hour: " + hourly
-                        + " · Lifetime: " + data.farmingLifetimeRevenue.toPlainString(), y + sy(118));
-                drawLine(graphics, "Last 24h: " + data.farmingRevenueLast24Hours(System.currentTimeMillis()).toPlainString()
-                        + " · Items: " + data.farmingItemsLast24Hours(System.currentTimeMillis()), y + sy(132));
-                if (panelHeight >= 300) {
-                    String test = data.minuteTestActive
-                            ? "RUNNING · " + Math.max(0, 60 - data.minuteTestAccumulatedMillis / 1000) + "s active time left"
-                            : data.minuteTestResults.isEmpty() ? "No minute-test sample yet"
-                                    : data.minuteTestResults.get(0);
-                    drawLine(graphics, "60-second sample: " + test, y + sy(138));
+                if (subSection.equals("minute")) {
+                    drawLine(graphics, "60-SECOND ACTIVE-TIME TEST", y + sy(48));
+                    drawLine(graphics, data.farmingSessionActive ? "Farming session is running."
+                            : "Start the farming session before sampling.", y + sy(66));
+                    String status = data.minuteTestActive
+                            ? "RUNNING · " + Math.max(0, 60 - data.minuteTestAccumulatedMillis / 1000)
+                                    + " active seconds remaining"
+                            : "Stopped";
+                    drawLine(graphics, "Status: " + status, y + sy(84));
+                    if (data.minuteTestResults.isEmpty()) {
+                        drawLine(graphics, "No samples recorded yet.", y + sy(102));
+                    } else {
+                        drawLine(graphics, "LATEST SAMPLES", y + sy(104));
+                        int visible = Math.max(0, Math.min(5, (panelHeight - 260) / 14));
+                        for (int i = 0; i < Math.min(visible, data.minuteTestResults.size()); i++) {
+                            String sample = data.minuteTestResults.get(i);
+                            if (sample.length() > 80) sample = sample.substring(0, 77) + "...";
+                            drawLine(graphics, sample, y + sy(122 + i * 14));
+                        }
+                    }
+                } else {
+                    long elapsed = data.farmingElapsedMillis + (data.farmingSessionActive
+                            ? Math.max(0, System.currentTimeMillis() - data.farmingStartedAtEpochMillis) : 0);
+                    String hourly = elapsed < 60000 ? "collecting"
+                            : data.farmingRevenue.divide(BigDecimal.valueOf(elapsed / 3600000.0),
+                                    2, RoundingMode.HALF_UP).toPlainString();
+                    drawLine(graphics, "Verified revenue: " + data.farmingRevenue.toPlainString()
+                            + " · Items: " + data.farmingItems, y + sy(104));
+                    drawLine(graphics, "Session: " + (elapsed / 60000) + " min · Per hour: " + hourly
+                            + " · Lifetime: " + data.farmingLifetimeRevenue.toPlainString(), y + sy(118));
+                    drawLine(graphics, "Last 24h: "
+                            + data.farmingRevenueLast24Hours(System.currentTimeMillis()).toPlainString()
+                            + " · Items: " + data.farmingItemsLast24Hours(System.currentTimeMillis()), y + sy(132));
                 }
             }
             case STREAMER -> {
@@ -675,22 +704,10 @@ public final class FeatureHubScreen extends Screen {
                     }
                     default -> {
                         drawLine(graphics, "LIVE AUCTION", y + sy(82));
-                        String duration = data.auctionStartedAtEpochMillis <= 0 ? "—"
-                                : Math.max(0, (System.currentTimeMillis() - data.auctionStartedAtEpochMillis) / 1000)
-                                        + "s elapsed";
                         drawLine(graphics, data.auctionActive
                                 ? data.auctionItem + " · " + data.auctionCurrentBid.toPlainString()
-                                    + " · " + data.auctionHighestBidder + " · " + duration
-                                : data.auctionItem.isBlank() ? "No auction recorded."
-                                    : "Last auction: " + data.auctionItem + " · " + duration, y + sy(98));
-                        int bidsToShow = Math.min(4, data.auctionBids.size());
-                        for (int i = 0; i < bidsToShow; i++) {
-                            String[] parts = data.auctionBids.get(i).split("\\|", 3);
-                            if (parts.length == 3) {
-                                drawLine(graphics, parts[1] + " · " + parts[2], y + sy(114 + i * 14));
-                            }
-                        }
-                        if (bidsToShow == 0) drawLine(graphics, "No verified bids recorded yet.", y + sy(114));
+                                    + " · " + data.auctionHighestBidder
+                                : "No active auction.", y + sy(98));
                     }
                 }
             }
