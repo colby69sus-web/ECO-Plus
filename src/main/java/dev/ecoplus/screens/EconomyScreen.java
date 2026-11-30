@@ -35,6 +35,11 @@ public final class EconomyScreen extends Screen {
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
     private Page page = Page.MARKET;
     private int left, top, panelWidth, panelHeight;
+    private float verticalScale = 1.0f;
+
+    private int sy(int value) {
+        return Math.round(value * verticalScale);
+    }
     private EditBox[] fields = new EditBox[7];
     private String notice = "Prices are local records unless a verified server source is shown.";
     private String comparisonItem = "";
@@ -62,6 +67,7 @@ public final class EconomyScreen extends Screen {
         fields = new EditBox[7];
         panelWidth = Math.min(760, Math.max(280, width - 16));
         panelHeight = Math.min(500, Math.max(220, height - 16));
+        verticalScale = Math.max(0.55f, Math.min(1.0f, (panelHeight - 90) / 300.0f));
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
@@ -99,13 +105,13 @@ public final class EconomyScreen extends Screen {
         fields[4].setX(left + panelWidth / 2 + 2);
         addField(5, "Source detail (manual / official API)", 198, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Save price record"), b -> recordQuote())
-                .bounds(left + 16, top + 228, 132, 20).build());
+                .bounds(left + 16, top + sy(228), 132, Math.max(16, sy(20))).build());
         addField(6, "Search item history", 270, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Compare shops"), b -> showComparison())
-                .bounds(left + 16, top + 300, 120, 20).build());
+                .bounds(left + 16, top + sy(300), 120, Math.max(16, sy(20))).build());
         addRenderableWidget(Button.builder(Component.literal(fetchingMarket ? "Fetching..." : "Fetch Donut AH"),
                 b -> fetchDonutMarket())
-                .bounds(left + 144, top + 300, 132, 20).build());
+                .bounds(left + 144, top + sy(300), 132, Math.max(16, sy(20))).build());
     }
 
     private void recordQuote() {
@@ -138,11 +144,11 @@ public final class EconomyScreen extends Screen {
         addField(2, "Quantity", 148, Math.max(100, (panelWidth - 48) / 2));
         addField(3, "Fee percent (0 if none)", 178, Math.max(100, (panelWidth - 48) / 2));
         addRenderableWidget(Button.builder(Component.literal("Calculate profit"), b -> calculateProfit())
-                .bounds(left + 16, top + 210, 130, 20).build());
+                .bounds(left + 16, top + sy(210), 130, Math.max(16, sy(20))).build());
         addField(4, "Unit price for stack calculator", 260, panelWidth - 36);
         addField(5, "Stacks (64 each) + extra items (e.g. 2+5)", 290, panelWidth - 36);
         addRenderableWidget(Button.builder(Component.literal("Calculate bulk total"), b -> calculateBulk())
-                .bounds(left + 16, top + 320, 142, 20).build());
+                .bounds(left + 16, top + sy(320), 142, Math.max(16, sy(20))).build());
     }
 
     private void calculateProfit() {
@@ -171,16 +177,20 @@ public final class EconomyScreen extends Screen {
     private void initAlerts() {
         addField(0, "Item ID (e.g. minecraft:diamond)", 88, panelWidth - 36);
         addField(1, "Alert when unit price is at or below", 118, panelWidth - 36);
-        addRenderableWidget(Button.builder(Component.literal("Save price ping"), b -> addPricePing())
-                .bounds(left + 16, top + 150, 120, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Clear triggered"), b -> {
+        int gap = 4;
+        int buttonWidth = (panelWidth - 32 - gap * 2) / 3;
+        addRenderableWidget(Button.builder(Component.literal("Add ping"), b -> addPricePing())
+                .bounds(left + 16, top + sy(150), buttonWidth, Math.max(16, sy(20))).build());
+        addRenderableWidget(Button.builder(Component.literal("Clear hit"), b -> {
             workspace.clearTriggeredAlerts();
             notice = "Triggered price pings cleared.";
-        }).bounds(left + 144, top + 150, 120, 20).build());
+        }).bounds(left + 16 + buttonWidth + gap, top + sy(150),
+                buttonWidth, Math.max(16, sy(20))).build());
         addRenderableWidget(Button.builder(Component.literal("Clear all"), b -> {
             workspace.clearAllPriceAlerts();
             notice = "All price pings removed.";
-        }).bounds(left + 272, top + 150, 90, 20).build());
+        }).bounds(left + 16 + (buttonWidth + gap) * 2, top + sy(150),
+                buttonWidth, Math.max(16, sy(20))).build());
     }
 
     private void addPricePing() {
@@ -235,7 +245,7 @@ public final class EconomyScreen extends Screen {
 
     private void initInventory() {
         addRenderableWidget(Button.builder(Component.literal("Value current inventory"), b -> valueInventory())
-                .bounds(left + 16, top + 86, 190, 22).build());
+                .bounds(left + 16, top + sy(86), 190, Math.max(16, sy(22))).build());
     }
 
     private void valueInventory() {
@@ -262,8 +272,9 @@ public final class EconomyScreen extends Screen {
     }
 
     private void addField(int index, String hint, int y, int fieldWidth) {
-        EditBox box = addRenderableWidget(new EditBox(font, left + 18, top + y,
-                Math.max(100, Math.min(fieldWidth, panelWidth - 36)), 20, Component.literal(hint)));
+        EditBox box = addRenderableWidget(new EditBox(font, left + 18, top + sy(y),
+                Math.max(100, Math.min(fieldWidth, panelWidth - 36)),
+                Math.max(16, sy(20)), Component.literal(hint)));
         box.setMaxLength(120);
         box.setHint(Component.literal(hint));
         fields[index] = box;
@@ -286,7 +297,7 @@ public final class EconomyScreen extends Screen {
             case INVENTORY -> "Inventory value uses recorded prices only";
             case ALERTS -> "Price pings · set a maximum price per item";
         }, left + 16, top + 32, MUTED);
-        if (page == Page.MARKET) {
+        if (page == Page.MARKET && panelHeight >= 370) {
             graphics.drawString(font, "Recent price history", left + 16, top + 344, ACCENT);
             List<EconomyWorkspace.Quote> history = workspace.history(value(6));
             for (int i = 0; i < Math.min(5, history.size()); i++) {
@@ -358,17 +369,22 @@ public final class EconomyScreen extends Screen {
                             left + 16, top + 454 + i * 12, MUTED);
                 }
             }
+        } else if (page == Page.MARKET) {
+            graphics.drawString(font, "Saved records: " + workspace.quoteCount()
+                    + " · Increase window height to view history and comparison charts.",
+                    left + 16, top + sy(184), MUTED);
         } else if (page == Page.ALERTS) {
             List<EconomyWorkspace.PriceAlert> alerts = workspace.priceAlerts();
-            graphics.drawString(font, "SAVED PRICE PINGS", left + 16, top + 192, ACCENT);
+            graphics.drawString(font, "SAVED PRICE PINGS (" + alerts.size() + ")", left + 16, top + sy(192), ACCENT);
             if (alerts.isEmpty()) {
-                graphics.drawString(font, "No price pings configured.", left + 16, top + 214, MUTED);
+                graphics.drawString(font, "No price pings configured.", left + 16, top + sy(214), MUTED);
             }
-            for (int i = 0; i < Math.min(12, alerts.size()); i++) {
+            int visibleAlerts = Math.max(0, Math.min(12, (panelHeight - sy(248)) / Math.max(12, sy(16))));
+            for (int i = 0; i < Math.min(visibleAlerts, alerts.size()); i++) {
                 var alert = alerts.get(i);
                 String line = alert.itemId() + " ≤ " + alert.ceilingUnitPrice().toPlainString()
                         + (alert.triggered() ? " · TRIGGERED at " + alert.triggeredUnitPrice().toPlainString() : " · WAITING");
-                graphics.drawString(font, line, left + 16, top + 214 + i * 16,
+                graphics.drawString(font, line, left + 16, top + sy(214 + i * 16),
                         alert.triggered() ? ACCENT : MUTED);
             }
         } else if (page == Page.INVENTORY) {
