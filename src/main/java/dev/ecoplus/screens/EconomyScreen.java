@@ -270,8 +270,16 @@ public final class EconomyScreen extends Screen {
                     List<EconomyWorkspace.Quote> quotes = new ArrayList<>();
                     for (var listing : listings) {
                         try {
+                            String marketItemId = listing.itemId().toLowerCase(Locale.ROOT);
+                            String variant = listing.variantData() + "|"
+                                    + String.join("|", listing.lore());
+                            if (!variant.equals("|")) {
+                                String variantHash = Integer.toHexString(variant.hashCode());
+                                if (marketItemId.length() > 86) marketItemId = marketItemId.substring(0, 86);
+                                marketItemId = marketItemId + "#v" + variantHash;
+                            }
                             quotes.add(new EconomyWorkspace.Quote(
-                                    listing.itemId().toLowerCase(Locale.ROOT),
+                                    marketItemId,
                                     listing.displayName(),
                                     "DonutSMP AH · " + listing.seller(),
                                     listing.totalPrice(),
