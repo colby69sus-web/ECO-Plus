@@ -218,8 +218,21 @@ public final class EconomyScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Clear all"), b -> {
             workspace.clearAllPriceAlerts();
             notice = "All price pings removed.";
+            init();
         }).bounds(left + 16 + (buttonWidth + gap) * 2, top + sy(150),
                 buttonWidth, Math.max(16, sy(20))).build());
+
+        List<EconomyWorkspace.PriceAlert> alerts = workspace.priceAlerts();
+        int visible = Math.max(0, Math.min(12, (panelHeight - sy(260)) / Math.max(12, sy(16))));
+        for (int i = 0; i < Math.min(visible, alerts.size()); i++) {
+            String itemId = alerts.get(i).itemId();
+            addRenderableWidget(Button.builder(Component.literal("Remove"), b -> {
+                workspace.removePriceAlert(itemId);
+                notice = "Removed price ping for " + itemId + ".";
+                init();
+            }).bounds(left + panelWidth - 82, top + sy(212 + i * 16),
+                    64, Math.max(14, sy(14))).build());
+        }
     }
 
     private static String canonicalMarketItemId(String rawItemId) {
@@ -578,8 +591,9 @@ public final class EconomyScreen extends Screen {
             for (int i = 0; i < Math.min(visibleAlerts, alerts.size()); i++) {
                 var alert = alerts.get(i);
                 String line = alert.itemId() + " ≤ " + alert.ceilingUnitPrice().toPlainString()
-                        + (alert.triggered() ? " · TRIGGERED at " + alert.triggeredUnitPrice().toPlainString() : " · WAITING");
-                graphics.drawString(font, line, left + 16, top + sy(214 + i * 16),
+                        + (alert.triggered() ? " · HIT at " + alert.triggeredUnitPrice().toPlainString() : " · WAITING");
+                graphics.drawString(font, fitText(line, panelWidth - 120),
+                        left + 16, top + sy(214 + i * 16),
                         alert.triggered() ? ACCENT : MUTED);
             }
         } else if (page == Page.COMPARISON) {
