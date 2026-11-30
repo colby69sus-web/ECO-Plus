@@ -23,7 +23,7 @@ Default local configuration:
       "endpoint": "http://localhost:11434",
       "model": "qwen2.5:1.5b",
       "apiKeyEnvironmentVariable": "OPENAI_API_KEY",
-      "serverProfile": "generic",
+      "serverProfile": "auto",
       "allowOnlineGameContext": false,
       "requestTimeoutSeconds": 90
     }
@@ -57,7 +57,7 @@ Important limitations:
 - ECO+ does not issue economy commands automatically.
 - The player must run a command or open a server menu manually.
 - Server responses are raw observations. Numeric candidates are not automatically treated as verified prices.
-- Auction House menu item names/counts can be read when the menu is open, but listing-price lore formats are not yet normalized.
+- Auction House menu item names, counts and visible tooltip/lore text can be captured when the menu is open. Different server formats still need live validation before a price is treated as verified.
 - No automated purchasing, selling, transferring or discarding is implemented.
 
 ## Economy calculations

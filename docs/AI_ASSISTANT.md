@@ -25,7 +25,7 @@ The first launch creates config/ecoplus.json. Fields:
 - endpoint: base URL for provider
 - model: provider model identifier
 - apiKeyEnvironmentVariable: environment variable name holding the API key for remote providers
-- serverProfile: generic or donutsmp
+- serverProfile: auto, generic or donutsmp
 - allowOnlineGameContext: false by default; only set true when the player intentionally wants to share game context with a remote provider
 - requestTimeoutSeconds: bounded request timeout
 
@@ -39,7 +39,7 @@ The data store keeps raw text and candidate numbers. It does not claim that ever
 
 The DonutSMP profile recognizes the requested command family: /worth, /ah, /bal and /baltop. It is not a verified protocol implementation, and no claim is made that each command or output format remains enabled on every server. The generic adapter uses a broader configurable command root list.
 
-Auction House menu item names and counts can be read if the menu is open when ECO+ is opened. Listing lore/price extraction is not yet normalized because server menus differ.
+Auction House item names, counts and visible tooltip/lore text can be captured if the menu is open when ECO+ is opened. Text is retained as raw evidence; different server menu formats still require live validation before a price is treated as verified.
 
 ## Permission boundary
 
@@ -53,6 +53,7 @@ Auction House menu item names and counts can be read if the menu is open when EC
 
 - A live DonutSMP test session has not been available during development.
 - Server command availability and output formats need validation on the target server.
+- Auto profile detection checks whether the server address contains "donut"; otherwise the generic profile is used. The profile can be forced manually in config/ecoplus.json.
 - Auction House item lore/price parsing needs fixtures from supported menu formats.
 - Screenshot-based visual understanding is not implemented; direct client state is the primary source.
 - Conversation history is session-only and resets when Minecraft restarts.

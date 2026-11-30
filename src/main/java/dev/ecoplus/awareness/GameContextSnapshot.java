@@ -20,6 +20,7 @@ import java.util.Locale;
 public record GameContextSnapshot(
         boolean available,
         String playerName,
+        String serverAddress,
         String dimension,
         String biome,
         String coordinates,
@@ -55,7 +56,7 @@ public record GameContextSnapshot(
     public static GameContextSnapshot capture(Minecraft client, String observedScreen) {
         if (client == null || client.player == null || client.level == null) {
             return new GameContextSnapshot(
-                    false, "Unavailable", "Unavailable", "Unavailable", "Unavailable",
+                    false, "Unavailable", "Unavailable", "Unavailable", "Unavailable", "Unavailable",
                     0.0F, 0.0F, 0, 0, 0, 0, 0,
                     List.of(), List.of(), List.of(), List.of(),
                     observedScreen == null ? "Unavailable" : observedScreen,
@@ -89,6 +90,10 @@ public record GameContextSnapshot(
         addEquipment(equipment, "Feet", player.getItemBySlot(EquipmentSlot.FEET));
 
         BlockPos playerPos = player.blockPosition();
+        var serverData = client.getCurrentServer();
+        String serverAddress = serverData != null
+                ? serverData.ip
+                : (client.isSingleplayer() ? "Singleplayer" : "Unknown");
         String dimension = client.level.dimension().identifier().toString();
         String biome = client.level.getBiome(playerPos)
                 .unwrapKey()
@@ -128,17 +133,37 @@ public record GameContextSnapshot(
         String screenTitle = observedScreen == null ? "Unknown" : observedScreen;
         if (client.screen instanceof AbstractContainerScreen<?> containerScreen) {
             screenTitle = containerScreen.getTitle().getString();
+            int menuSlotIndex = 0;
             for (var slot : containerScreen.getMenu().slots) {
                 ItemStack stack = slot.getItem();
-                if (!stack.isEmpty() && menuItems.size() < 45) {
-                    menuItems.add(stack.getHoverName().getString() + " x" + stack.getCount());
+                if (!stack.isEmpty() && menuItems.size() < 100) {
+                    menuItems.add("Slot " + menuSlotIndex + ": "
+                            + stack.getHoverName().getString() + " x" + stack.getCount());
+
+                    // Item lore is client-visible tooltip text. A small per-stack cap
+                    // keeps large server menus from creating oversized AI prompts.
+                    var tooltipLines = stack.getTooltipLines(
+                            net.minecraft.world.item.Item.TooltipContext.of(client.level),
+                            player,
+                            net.minecraft.world.item.TooltipFlag.NORMAL
+                    );
+                    for (int lineIndex = 1;
+                         lineIndex < tooltipLines.size() && lineIndex <= 5 && menuItems.size() < 100;
+                         lineIndex++) {
+                        String loreLine = tooltipLines.get(lineIndex).getString().trim();
+                        if (!loreLine.isBlank()) {
+                            menuItems.add("  " + loreLine);
+                        }
+                    }
                 }
+                menuSlotIndex++;
             }
         }
 
         return new GameContextSnapshot(
                 true,
                 player.getName().getString(),
+                serverAddress,
                 dimension,
                 biome,
                 coordinates,
@@ -178,6 +203,7 @@ public record GameContextSnapshot(
 
         List<String> lines = new ArrayList<>();
         lines.add("Player: " + playerName);
+        lines.add("Server: " + serverAddress);
         lines.add("Dimension: " + dimension);
         lines.add("Biome: " + biome);
         lines.add("Position: " + coordinates);

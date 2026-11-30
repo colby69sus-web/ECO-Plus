@@ -39,7 +39,9 @@ public final class AssistantService {
         try {
             AssistantConfig config = AssistantConfig.load();
             AIProvider provider = AIProviderFactory.create(config);
-            ServerAdapter adapter = ServerAdapterRegistry.selected();
+            ServerAdapter adapter = ServerAdapterRegistry.selected(
+                    snapshot == null ? "" : snapshot.serverAddress()
+            );
 
             boolean includeContext = config.usesLocalProvider() || config.allowOnlineGameContext;
             String context = "";

@@ -21,7 +21,7 @@ public final class AssistantConfig {
     public String endpoint = "http://localhost:11434";
     public String model = "qwen2.5:1.5b";
     public String apiKeyEnvironmentVariable = "OPENAI_API_KEY";
-    public String serverProfile = "generic";
+    public String serverProfile = "auto";
     public boolean allowOnlineGameContext = false;
     public int requestTimeoutSeconds = 90;
 
@@ -74,7 +74,7 @@ public final class AssistantConfig {
         if (apiKeyEnvironmentVariable == null || apiKeyEnvironmentVariable.isBlank()) {
             apiKeyEnvironmentVariable = "OPENAI_API_KEY";
         }
-        if (serverProfile == null || serverProfile.isBlank()) serverProfile = "generic";
+        if (serverProfile == null || serverProfile.isBlank()) serverProfile = "auto";
         requestTimeoutSeconds = Math.max(10, Math.min(180, requestTimeoutSeconds));
         return this;
     }
