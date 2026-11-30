@@ -30,10 +30,10 @@ public final class FeatureDataStore {
     public BigDecimal farmingRevenue = BigDecimal.ZERO;
     public long farmingItems = 0;
     public long farmingPayoutCount = 0;
-    public final List<String> tasks = new ArrayList<>();
-    public final List<String> blockedWords = new ArrayList<>();
-    public final List<String> giveawayParticipants = new ArrayList<>();
-    public final List<String> recentAlerts = new ArrayList<>();
+    public List<String> tasks = new ArrayList<>();
+    public List<String> blockedWords = new ArrayList<>();
+    public List<String> giveawayParticipants = new ArrayList<>();
+    public List<String> recentAlerts = new ArrayList<>();
 
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("ecoplus-features.json");
