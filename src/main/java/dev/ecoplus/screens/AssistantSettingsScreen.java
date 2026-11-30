@@ -36,29 +36,29 @@ public final class AssistantSettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = Math.min(560, width - 24);
-        int panelHeight = Math.min(440, height - 24);
+        int panelWidth = Math.min(560, Math.max(280, width - 16));
+        int panelHeight = Math.min(440, Math.max(220, height - 16));
         int left = (width - panelWidth) / 2;
         int top = (height - panelHeight) / 2;
         int fieldWidth = panelWidth - 40;
         int fieldX = left + 20;
-        int row = top + 68;
+        int row = top + 62;
 
         providerInput = addField(fieldX, row, fieldWidth, "ollama or openai-compatible", config.provider);
-        endpointInput = addField(fieldX, row + 42, fieldWidth, "AI endpoint URL", config.endpoint);
-        modelInput = addField(fieldX, row + 84, fieldWidth, "Model identifier", config.model);
+        endpointInput = addField(fieldX, row + 34, fieldWidth, "AI endpoint URL", config.endpoint);
+        modelInput = addField(fieldX, row + 68, fieldWidth, "Model identifier", config.model);
         aiKeyEnvironmentInput = addField(
-                fieldX, row + 126, fieldWidth,
+                fieldX, row + 102, fieldWidth,
                 "AI API key environment-variable name",
                 config.apiKeyEnvironmentVariable
         );
         donutKeyEnvironmentInput = addField(
-                fieldX, row + 168, fieldWidth,
+                fieldX, row + 136, fieldWidth,
                 "DonutSMP API key environment-variable name",
                 config.donutApiKeyEnvironmentVariable
         );
         serverProfileInput = addField(
-                fieldX, row + 210, fieldWidth,
+                fieldX, row + 170, fieldWidth,
                 "auto, generic or donutsmp",
                 config.serverProfile
         );
@@ -69,7 +69,7 @@ public final class AssistantSettingsScreen extends Screen {
                     config.allowOnlineGameContext = !config.allowOnlineGameContext;
                     button.setMessage(contextSharingLabel());
                 }
-        ).bounds(fieldX, row + 244, fieldWidth, 22).build());
+        ).bounds(fieldX, row + 202, fieldWidth, 22).build());
 
         this.addRenderableWidget(Button.builder(
                 Component.literal("Clear local chat history"),
@@ -77,9 +77,9 @@ public final class AssistantSettingsScreen extends Screen {
                     AssistantScreen.clearConversation();
                     notice = "Saved conversation history cleared.";
                 }
-        ).bounds(fieldX, row + 272, fieldWidth, 20).build());
+        ).bounds(fieldX, row + 228, fieldWidth, 20).build());
 
-        int bottomY = top + panelHeight - 42;
+        int bottomY = top + panelHeight - 30;
         this.addRenderableWidget(Button.builder(
                 Component.literal("Save settings"),
                 button -> saveSettings()
@@ -93,7 +93,7 @@ public final class AssistantSettingsScreen extends Screen {
 
     private EditBox addField(int x, int y, int fieldWidth, String hint, String value) {
         EditBox field = this.addRenderableWidget(new EditBox(
-                this.font, x, y, fieldWidth, 22, Component.literal(hint)
+                this.font, x, y, fieldWidth, 20, Component.literal(hint)
         ));
         field.setMaxLength(256);
         field.setValue(value == null ? "" : value);
@@ -129,11 +129,11 @@ public final class AssistantSettingsScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
-        int panelWidth = Math.min(560, width - 24);
-        int panelHeight = Math.min(440, height - 24);
+        int panelWidth = Math.min(560, Math.max(280, width - 16));
+        int panelHeight = Math.min(440, Math.max(220, height - 16));
         int left = (width - panelWidth) / 2;
         int top = (height - panelHeight) / 2;
-        int row = top + 68;
+        int row = top + 62;
 
         graphics.fill(left, top, left + panelWidth, top + panelHeight, BACKGROUND);
         graphics.fill(left, top, left + panelWidth, top + 2, ACCENT);
@@ -147,17 +147,17 @@ public final class AssistantSettingsScreen extends Screen {
         );
 
         drawLabel(graphics, "AI provider", left + 20, row - 12);
-        drawLabel(graphics, "Endpoint", left + 20, row + 30);
-        drawLabel(graphics, "Model", left + 20, row + 72);
-        drawLabel(graphics, "AI key environment variable (name only)", left + 20, row + 114);
-        drawLabel(graphics, "DonutSMP key environment variable (name only)", left + 20, row + 156);
-        drawLabel(graphics, "Server profile: auto / generic / donutsmp", left + 20, row + 198);
+        drawLabel(graphics, "Endpoint", left + 20, row + 24);
+        drawLabel(graphics, "Model", left + 20, row + 58);
+        drawLabel(graphics, "AI key environment variable (name only)", left + 20, row + 92);
+        drawLabel(graphics, "DonutSMP key environment variable (name only)", left + 20, row + 126);
+        drawLabel(graphics, "Server profile: auto / generic / donutsmp", left + 20, row + 160);
 
         graphics.drawString(
                 this.font,
                 "Remote AI receives your typed conversation. Game context is only shared when enabled.",
                 left + 20,
-                row + 300,
+                row + 252,
                 MUTED
         );
         graphics.drawString(
