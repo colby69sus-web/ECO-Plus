@@ -37,10 +37,14 @@ public final class FeatureHubScreen extends Screen {
     private String notice = "Your settings and records stay on this device.";
 
     public FeatureHubScreen(Screen parent) {
-        this(parent, "HOME");
+        this(parent, "HOME", null);
     }
 
     public FeatureHubScreen(Screen parent, String initialPage) {
+        this(parent, initialPage, null);
+    }
+
+    public FeatureHubScreen(Screen parent, String initialPage, String initialSubSection) {
         super(Component.literal("ECO+ Feature Hub"));
         this.parent = parent;
         this.data = FeatureDataStore.get();
@@ -51,11 +55,20 @@ public final class FeatureHubScreen extends Screen {
             case "FARMING" -> Page.FARMING;
             default -> Page.HOME;
         };
-        this.subSection = switch (this.page) {
+        String defaultSection = switch (this.page) {
             case STREAMER -> "auction";
             case CHAT -> "rules";
             case EXTRAS -> "tasks";
             default -> "track";
+        };
+        this.subSection = switch (initialSubSection == null ? defaultSection : initialSubSection.toLowerCase(Locale.ROOT)) {
+            case "auction", "giveaway", "alerts" -> this.page == Page.STREAMER
+                    ? initialSubSection.toLowerCase(Locale.ROOT) : defaultSection;
+            case "rules", "second" -> this.page == Page.CHAT
+                    ? initialSubSection.toLowerCase(Locale.ROOT) : defaultSection;
+            case "tasks", "calculator" -> this.page == Page.EXTRAS
+                    ? initialSubSection.toLowerCase(Locale.ROOT) : defaultSection;
+            default -> defaultSection;
         };
     }
 
