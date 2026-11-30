@@ -176,6 +176,10 @@ public final class EconomyScreen extends Screen {
             workspace.clearTriggeredAlerts();
             notice = "Triggered price pings cleared.";
         }).bounds(left + 144, top + 150, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Clear all"), b -> {
+            workspace.clearAllPriceAlerts();
+            notice = "All price pings removed.";
+        }).bounds(left + 272, top + 150, 90, 20).build());
     }
 
     private void addPricePing() {
@@ -293,10 +297,60 @@ public final class EconomyScreen extends Screen {
             if (history.isEmpty()) graphics.drawString(font, "No saved price records yet.",
                     left + 16, top + 362, MUTED);
 
+            graphics.drawString(font, "Item database matches: "
+                    + workspace.searchItems(value(6)).size(), left + 16, top + 430, MUTED);
+
+            if (panelWidth >= 560 && !history.isEmpty()) {
+                String chartItem = history.get(0).itemId();
+                List<EconomyWorkspace.Quote> series = workspace.history(chartItem).stream()
+                        .sorted(Comparator.comparing(q -> {
+                            try { return Instant.parse(q.observedAt()); }
+                            catch (RuntimeException ex) { return Instant.EPOCH; }
+                        })).toList();
+                if (series.size() >= 2) {
+                    int chartX = left + panelWidth - 206;
+                    int chartY = top + 348;
+                    int chartWidth = 184;
+                    int chartHeight = 64;
+                    BigDecimal min = series.stream().map(EconomyWorkspace.Quote::unitPrice)
+                            .min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+                    BigDecimal max = series.stream().map(EconomyWorkspace.Quote::unitPrice)
+                            .max(BigDecimal::compareTo).orElse(BigDecimal.ONE);
+                    graphics.drawString(font, "RECORDED PRICE HISTORY", chartX, chartY - 16, ACCENT);
+                    graphics.fill(chartX, chartY, chartX + chartWidth, chartY + chartHeight, SURFACE);
+                    int previousX = -1;
+                    int previousY = -1;
+                    for (int i = 0; i < series.size(); i++) {
+                        double range = max.subtract(min).doubleValue();
+                        double ratio = range <= 0 ? 0.5
+                                : (series.get(i).unitPrice().subtract(min).doubleValue() / range);
+                        int pointX = chartX + 4 + (chartWidth - 8) * i / Math.max(1, series.size() - 1);
+                        int pointY = chartY + chartHeight - 6 - (int) Math.round(ratio * (chartHeight - 12));
+                        if (previousX >= 0) {
+                            int steps = Math.max(Math.abs(pointX - previousX), Math.abs(pointY - previousY));
+                            for (int step = 0; step <= steps; step++) {
+                                int px = previousX + (pointX - previousX) * step / Math.max(1, steps);
+                                int py = previousY + (pointY - previousY) * step / Math.max(1, steps);
+                                graphics.fill(px, py, px + 2, py + 2, ACCENT);
+                            }
+                        }
+                        previousX = pointX;
+                        previousY = pointY;
+                    }
+                    workspace.changeOverSevenDays(chartItem).ifPresentOrElse(
+                            change -> graphics.drawString(font, "7d change: "
+                                    + (change.signum() > 0 ? "+" : "")
+                                    + change.toPlainString() + "%", chartX, chartY + chartHeight + 8, MUTED),
+                            () -> graphics.drawString(font, "7d change: not enough history",
+                                    chartX, chartY + chartHeight + 8, MUTED)
+                    );
+                }
+            }
+
             if (showComparison) {
                 graphics.drawString(font, "SHOP COMPARISON · " + comparisonItem, left + 16, top + 438, ACCENT);
                 List<EconomyWorkspace.Quote> shops = workspace.compareShops(comparisonItem);
-                for (int i = 0; i < Math.min(3, shops.size()); i++) {
+                for (int i = 0; i < Math.min(2, shops.size()); i++) {
                     var quote = shops.get(i);
                     graphics.drawString(font, quote.shop() + " — " + quote.unitPrice().toPlainString()
                                     + " / item · " + quote.source(),
