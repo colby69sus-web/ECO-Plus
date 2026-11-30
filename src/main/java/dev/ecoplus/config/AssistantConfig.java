@@ -21,6 +21,7 @@ public final class AssistantConfig {
     public String endpoint = "http://localhost:11434";
     public String model = "qwen2.5:1.5b";
     public String apiKeyEnvironmentVariable = "OPENAI_API_KEY";
+    public String donutApiKeyEnvironmentVariable = "DONUTSMP_API_KEY";
     public String serverProfile = "auto";
     public boolean allowOnlineGameContext = false;
     public int requestTimeoutSeconds = 90;
@@ -73,6 +74,9 @@ public final class AssistantConfig {
         if (model == null || model.isBlank()) model = "qwen2.5:1.5b";
         if (apiKeyEnvironmentVariable == null || apiKeyEnvironmentVariable.isBlank()) {
             apiKeyEnvironmentVariable = "OPENAI_API_KEY";
+        }
+        if (donutApiKeyEnvironmentVariable == null || donutApiKeyEnvironmentVariable.isBlank()) {
+            donutApiKeyEnvironmentVariable = "DONUTSMP_API_KEY";
         }
         if (serverProfile == null || serverProfile.isBlank()) serverProfile = "auto";
         requestTimeoutSeconds = Math.max(10, Math.min(180, requestTimeoutSeconds));

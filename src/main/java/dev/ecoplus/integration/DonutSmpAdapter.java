@@ -3,12 +3,12 @@ package dev.ecoplus.integration;
 import java.util.Set;
 
 /**
- * DonutSMP profile based on the commands requested by the project owner.
- * It does not assume a private API or a fixed response/menu format.
+ * DonutSMP profile with optional official read-only API access for Auction House data.
+ * /worth, /bal and /baltop outputs are still captured from the normal client chat.
  */
 public final class DonutSmpAdapter implements ServerAdapter {
     private static final Set<String> COMMANDS = Set.of(
-            "worth", "ah", "bal", "balance", "baltop"
+            "worth", "ah", "auction", "bal", "balance", "baltop"
     );
 
     @Override
@@ -23,6 +23,8 @@ public final class DonutSmpAdapter implements ServerAdapter {
 
     @Override
     public String limitations() {
-        return "DonutSMP mode recognizes the configured command family only. Prices and listings are available only when the server exposes them to the client.";
+        return "Uses the official read-only Auction House API when DONUTSMP_API_KEY is configured. "
+                + "/worth, /bal and /baltop are based on visible client responses. "
+                + "The official API does not document a /worth endpoint; live base worth prices must be retrieved in game.";
     }
 }

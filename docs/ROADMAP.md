@@ -19,8 +19,8 @@
 ## Phase 2 — AI providers and privacy
 - [x] Add local Ollama provider.
 - [x] Add OpenAI-compatible Chat Completions provider.
-- [x] Read remote API keys from environment variables.
-- [x] Keep online game-context sharing disabled by default.
+- [x] Read remote AI and DonutSMP API keys from environment variables.
+- [x] Keep online game/market context sharing disabled by default.
 - [x] Bound conversation context and provider request timeouts.
 - [ ] Add provider cancellation and explicit per-request context controls.
 - [ ] Verify provider behavior against a real local Ollama service and a configured online account.
@@ -38,15 +38,17 @@
 
 ## Phase 4 — Economy core and adapters
 - [x] Add exact BigDecimal bulk totals, averages and differences.
-- [x] Add unit tests for calculation and numeric-candidate parsing.
+- [x] Add verified price quote and market-analysis data models.
+- [x] Add deterministic inventory valuation for items with verified unit prices.
+- [x] Add unit tests for calculation, parser, market analysis and inventory valuation.
 - [x] Add bounded local evidence storage for manually issued economy commands and following visible server text.
 - [x] Add generic and DonutSMP command-family adapters.
 - [x] Add basic DonutSMP profile auto-detection from server address.
-- [ ] Validate actual command availability and response formats on DonutSMP.
+- [x] Add official read-only DonutSMP Auction House API client with search/sort and a five-page request cap.
+- [ ] Validate API access with a user-generated key and live DonutSMP response.
 - [ ] Normalize /worth responses into verified item prices.
-- [ ] Parse Auction House listing prices and calculate cheapest/average/highest listings from verified data.
-- [ ] Add server-specific parser fixtures and tests.
-- [ ] Add price history, inventory valuation and configurable transaction fees.
+- [ ] Add server-specific parser fixtures for /worth and other economy command formats.
+- [ ] Add price history, configurable transaction fees and buy-order integration.
 
 ## Phase 5 — Compatibility and optimization
 - [x] Establish Minecraft 1.21.11 / Fabric / Java 21 baseline.
@@ -61,4 +63,4 @@
 - [ ] Publish a tagged release after client and server validation.
 - [ ] Prepare Modrinth project page after release quality checks.
 
-A task is marked complete only when its acceptance check passes. In particular, DonutSMP price/Auction House integration is not considered complete until tested with real server output.
+A task is marked complete only when its acceptance check passes. The official API client is compiled and test-fixture validated; live access and data format verification still require a user-generated key and a DonutSMP test session.

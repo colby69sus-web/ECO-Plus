@@ -3,12 +3,15 @@ package dev.ecoplus.ai;
 import dev.ecoplus.awareness.GameContextSnapshot;
 import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.economy.EconomyEvidenceStore;
+import dev.ecoplus.integration.DonutMarketQuery;
+import dev.ecoplus.integration.DonutSmpApiClient;
 import dev.ecoplus.integration.ServerAdapter;
 import dev.ecoplus.integration.ServerAdapterRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 public final class AssistantService {
     private static final String SYSTEM_PROMPT = """
@@ -24,6 +27,11 @@ public final class AssistantService {
             Do not execute commands, open menus, or perform transactions.
             ECO+ is read-only. When a server command is needed, tell the player the exact command
             they can choose to run manually; do not send it for them.
+            When discussing DonutSMP Auction House data, use the official API observations when
+            supplied. State the number of pages and listings actually retrieved. If the page cap
+            was reached, state that the result may be incomplete. Compare prices per item as well
+            as total listing prices. An asking price is not proof of a completed sale.
+            DonutSMP /worth base prices come from visible server responses, not the Auction House API.
             When giving a calculation, show the inputs and distinguish a computed result
             from a server-confirmed price.
             """;
@@ -44,9 +52,9 @@ public final class AssistantService {
             );
 
             boolean includeContext = config.usesLocalProvider() || config.allowOnlineGameContext;
-            String context = "";
+            String baseContext = "";
             if (includeContext) {
-                context = "\n\nCURRENT GAME CONTEXT (client-visible snapshot):\n"
+                baseContext = "\n\nCURRENT GAME CONTEXT (client-visible snapshot):\n"
                         + (snapshot == null ? "Unavailable." : snapshot.toPromptContext())
                         + "\n\nSERVER PROFILE: " + adapter.id()
                         + "\nSERVER ADAPTER LIMITATIONS: " + adapter.limitations()
@@ -54,40 +62,97 @@ public final class AssistantService {
                         + EconomyEvidenceStore.promptContext();
             }
 
-            List<AIMessage> messages = new ArrayList<>();
-            messages.add(new AIMessage("system", SYSTEM_PROMPT));
+            CompletableFuture<String> marketEvidence = fetchDonutMarketEvidence(
+                    question,
+                    config,
+                    adapter,
+                    includeContext
+            );
 
-            List<AIMessage> history = conversation == null ? List.of() : conversation;
-            int start = Math.max(0, history.size() - 12);
-            for (int i = start; i < history.size(); i++) {
-                AIMessage message = history.get(i);
-                if (message.role().equals("user") || message.role().equals("assistant")) {
-                    if (i == history.size() - 1 && message.role().equals("user")) {
-                        String content = message.content();
-                        if (includeContext) {
-                            content += context;
+            String finalBaseContext = baseContext;
+            return marketEvidence.handle((evidence, error) -> {
+                if (error == null) {
+                    return evidence == null || evidence.isBlank() ? "" : "\n\n" + evidence;
+                }
+                return "\n\nDonutSMP official market data could not be retrieved: "
+                        + readableError(error)
+                        + ". Do not invent current listings or prices.";
+            }).thenCompose(extraMarketContext -> {
+                List<AIMessage> messages = new ArrayList<>();
+                messages.add(new AIMessage("system", SYSTEM_PROMPT));
+
+                List<AIMessage> history = conversation == null ? List.of() : conversation;
+                int start = Math.max(0, history.size() - 12);
+                for (int i = start; i < history.size(); i++) {
+                    AIMessage message = history.get(i);
+                    if (message.role().equals("user") || message.role().equals("assistant")) {
+                        if (i == history.size() - 1 && message.role().equals("user")) {
+                            String content = message.content();
+                            if (includeContext) {
+                                content += finalBaseContext + extraMarketContext;
+                            } else {
+                                content += "\n\nGame and server market context sharing is disabled for this online provider. "
+                                        + "Do not claim to have inspected inventory, world state, or market data. "
+                                        + "The player can enable allowOnlineGameContext in config/ecoplus.json "
+                                        + "only if they choose to share that information.";
+                            }
+                            messages.add(new AIMessage("user", content));
                         } else {
-                            content += "\n\nGame context sharing is disabled for this online provider. "
-                                    + "Do not claim to have inspected inventory, world state, or server economy data. "
-                                    + "The player can enable allowOnlineGameContext in config/ecoplus.json "
-                                    + "if they choose to share that information.";
+                            messages.add(message);
                         }
-                        messages.add(new AIMessage("user", content));
-                    } else {
-                        messages.add(message);
                     }
                 }
-            }
 
-            if (messages.size() == 1) {
-                String content = question + (includeContext ? context : "");
-                messages.add(new AIMessage("user", content));
-            }
+                if (messages.size() == 1) {
+                    String content = question;
+                    if (includeContext) {
+                        content += finalBaseContext + extraMarketContext;
+                    }
+                    messages.add(new AIMessage("user", content));
+                }
 
-            return provider.complete(messages);
+                return provider.complete(messages);
+            });
         } catch (RuntimeException exception) {
             return CompletableFuture.failedFuture(exception);
         }
+    }
+
+    private static CompletableFuture<String> fetchDonutMarketEvidence(
+            String question,
+            AssistantConfig config,
+            ServerAdapter adapter,
+            boolean includeContext
+    ) {
+        if (!includeContext || !adapter.id().equals("donutsmp")) {
+            return CompletableFuture.completedFuture("");
+        }
+
+        var query = DonutMarketQuery.parse(question);
+        if (query.isEmpty()) {
+            return CompletableFuture.completedFuture("");
+        }
+
+        DonutSmpApiClient api = new DonutSmpApiClient(config);
+        if (!api.hasApiKey()) {
+            return CompletableFuture.completedFuture(
+                    "DonutSMP official Auction House API was not queried because the "
+                            + config.donutApiKeyEnvironmentVariable
+                            + " environment variable is not set. A key can be created in game with /api. "
+                            + "Do not invent current Auction House listings."
+            );
+        }
+
+        return api.fetchMarketEvidence(query.get());
+    }
+
+    private static String readableError(Throwable error) {
+        Throwable cause = error;
+        while ((cause instanceof CompletionException) && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        String message = cause.getMessage();
+        return message == null || message.isBlank() ? "unknown error" : message;
     }
 
     public static String providerLabel() {
@@ -102,7 +167,7 @@ public final class AssistantService {
     public static String privacyLabel() {
         AssistantConfig config = AssistantConfig.load();
         return config.usesLocalProvider() || config.allowOnlineGameContext
-                ? "Game context sharing enabled"
+                ? "Game and market context enabled"
                 : "Online game context sharing off";
     }
 }
