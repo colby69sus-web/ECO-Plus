@@ -690,32 +690,32 @@ public final class EconomyScreen extends Screen {
             }
         } else if (page == Page.INVENTORY) {
             graphics.drawString(font, "Unpriced items are excluded, not counted as zero.",
-                    left + 16, top + 126, WARN);
+                    left + 16, top + sy(126), WARN);
             graphics.drawString(font, "Record verified prices in Market to improve coverage.",
-                    left + 16, top + 144, MUTED);
+                    left + 16, top + sy(144), MUTED);
             if (inventoryResult != null) {
                 graphics.drawString(font, "KNOWN INVENTORY VALUE: "
-                        + inventoryResult.knownValue().toPlainString(), left + 16, top + 174, ACCENT);
+                        + inventoryResult.knownValue().toPlainString(), left + 16, top + sy(174), ACCENT);
                 graphics.drawString(font, "Priced item quantity: " + inventoryResult.knownItems()
                         + " · Unpriced item types: " + inventoryResult.unpricedItems().size(),
-                        left + 16, top + 192, MUTED);
-                int visible = Math.max(1, Math.min(8, (panelHeight - 250) / 14));
+                        left + 16, top + sy(192), MUTED);
+                int visible = Math.max(1, Math.min(8, (panelHeight - sy(250)) / Math.max(12, sy(14))));
                 int maxInventoryScroll = Math.max(0, inventoryResult.unpricedItems().size() - visible);
                 inventoryScroll = Math.max(0, Math.min(inventoryScroll, maxInventoryScroll));
                 for (int row = 0; row < Math.min(visible,
                         inventoryResult.unpricedItems().size() - inventoryScroll); row++) {
                     String line = inventoryResult.unpricedItems().get(inventoryScroll + row);
                     graphics.drawString(font, fitText("Unpriced: " + line, panelWidth - 36),
-                            left + 16, top + 216 + row * 14, WARN);
+                            left + 16, top + sy(216 + row * 14), WARN);
                 }
                 if (maxInventoryScroll > 0) {
                     graphics.drawString(font, "Scroll for more · " + (inventoryScroll + 1) + "–"
                             + Math.min(inventoryResult.unpricedItems().size(), inventoryScroll + visible)
                             + " of " + inventoryResult.unpricedItems().size(),
-                            left + 16, top + panelHeight - 64, MUTED);
+                            left + 16, top + panelHeight - sy(64), MUTED);
                 }
             } else {
-                graphics.drawString(font, "Press Value current inventory to calculate.", left + 16, top + 174, MUTED);
+                graphics.drawString(font, "Press Value current inventory to calculate.", left + 16, top + sy(174), MUTED);
             }
         }
         graphics.drawString(font, notice, left + 16, top + panelHeight - 42,
