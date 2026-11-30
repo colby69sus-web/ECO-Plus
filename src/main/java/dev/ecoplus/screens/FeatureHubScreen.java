@@ -555,6 +555,7 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void renderPageDetails(GuiGraphics graphics) {
+        if (panelHeight < 360) return;
         int y = bodyTop + sy(2);
         switch (page) {
             case EXTRAS -> {
@@ -588,19 +589,19 @@ public final class FeatureHubScreen extends Screen {
                         drawLine(graphics, line, y + sy(46 + i * 13));
                     }
                 } else {
-                    drawLine(graphics, "CUSTOM RULES · " + data.blockedWords.size(), y + sy(48));
+                    drawLine(graphics, "CUSTOM RULES · " + data.blockedWords.size(), y + sy(112));
                     drawLine(graphics, "Phrase alerts: " + (data.chatFilterEnabled ? "ON" : "OFF")
                                     + " · Hide matches: " + (data.chatHideMatchesEnabled ? "ON" : "OFF"),
-                            y + sy(64));
-                    int available = Math.max(0, Math.min(4, (panelHeight - 260) / 13));
+                            y + sy(128));
+                    int available = Math.max(0, Math.min(4, (panelHeight - 300) / 13));
                     if (data.blockedWords.isEmpty()) {
-                        drawLine(graphics, "Add your first phrase above.", y + sy(82));
+                        drawLine(graphics, "Add your first phrase above.", y + sy(146));
                     } else {
                         for (int i = 0; i < Math.min(available, data.blockedWords.size()); i++) {
-                            drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(82 + i * 13));
+                            drawLine(graphics, "• " + data.blockedWords.get(i), y + sy(146 + i * 13));
                         }
                     }
-                    if (panelHeight >= 360) {
+                    if (panelHeight >= 420) {
                         String alert = data.recentAlerts.isEmpty() ? "None" : data.recentAlerts.get(0);
                         if (alert.length() > 72) alert = alert.substring(0, 69) + "...";
                         drawLine(graphics, "Latest local alert: " + alert, y + sy(150));
