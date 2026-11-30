@@ -163,7 +163,7 @@ public final class FeatureHubScreen extends Screen {
             } catch (RuntimeException ex) {
                 notice = "Enter two valid decimal numbers to calculate.";
             }
-        }).bounds(left + 18, bodyTop + 186, 100, 20).build());
+        }).bounds(left + 18, bodyTop + 226, 100, 20).build());
     }
 
     private void initChat() {
