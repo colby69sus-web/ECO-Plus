@@ -9,7 +9,9 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Small local-first store for ECO+ feature preferences and manually verified records. */
 public final class FeatureDataStore {
@@ -55,6 +57,8 @@ public final class FeatureDataStore {
     public List<String> donationHistory = new ArrayList<>();
     public List<String> reminders = new ArrayList<>();
     public List<String> waypoints = new ArrayList<>();
+    /** Per-tile state for the searchable feature directory; missing keys default to enabled. */
+    public Map<String, Boolean> featureToggles = new LinkedHashMap<>();
 
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("ecoplus-features.json");
@@ -88,6 +92,20 @@ public final class FeatureDataStore {
         } catch (IOException exception) {
             throw new IllegalStateException("Could not save ECO+ feature data.", exception);
         }
+    }
+
+    public synchronized boolean isFeatureEnabled(String key) {
+        if (key == null || key.isBlank()) return true;
+        return featureToggles == null || featureToggles.getOrDefault(key, true);
+    }
+
+    public synchronized void setFeatureEnabled(String key, boolean enabled) {
+        if (key == null || !key.matches("[a-z0-9-]{1,64}")) {
+            throw new IllegalArgumentException("Invalid feature key.");
+        }
+        if (featureToggles == null) featureToggles = new LinkedHashMap<>();
+        featureToggles.put(key, enabled);
+        save();
     }
 
     public synchronized void addReminder(String text, long delayMinutes, boolean daily) {
@@ -147,6 +165,7 @@ public final class FeatureDataStore {
         if (donationHistory == null) donationHistory = new ArrayList<>();
         if (reminders == null) reminders = new ArrayList<>();
         if (waypoints == null) waypoints = new ArrayList<>();
+        if (featureToggles == null) featureToggles = new LinkedHashMap<>();
         if (auctionCurrentBid == null) auctionCurrentBid = BigDecimal.ZERO;
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
         if (farmingLifetimeRevenue == null) farmingLifetimeRevenue = BigDecimal.ZERO;
