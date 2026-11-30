@@ -60,17 +60,13 @@ Open the repository in IntelliJ IDEA or another Java IDE with Gradle support.
 
 ## Build
 
-Run:
+The Gradle wrapper is not committed yet. Install Gradle 9.8.2, then run from the repository root:
 
-**Windows**
+**Windows PowerShell**
     
-    .\gradlew.bat build
+    gradle build
 
-**macOS / Linux**
-    
-    ./gradlew build
-
-The remapped mod JAR will be produced in build/libs/.
+The remapped mod JAR will be produced in build/libs/. GitHub Actions provisions Gradle 9.8.2 automatically for CI builds.
 
 ## Compatibility policy
 
