@@ -335,13 +335,16 @@ public final class EconomyScreen extends Screen {
     private void initComparison() {
         addField(0, "Item ID or name (e.g. minecraft:diamond)", 86, panelWidth - 36);
         if (!initialSearch.isBlank()) fields[0].setValue(initialSearch);
-        addRenderableWidget(Button.builder(Component.literal("Compare saved shops"), b -> loadComparison())
-                .bounds(left + 16, top + sy(116), 158, Math.max(16, sy(22))).build());
+        int buttonGap = 4;
+        int buttonWidth = (panelWidth - 36 - buttonGap) / 2;
+        addRenderableWidget(Button.builder(Component.literal("Compare shops"), b -> loadComparison())
+                .bounds(left + 16, top + sy(116), buttonWidth, Math.max(16, sy(22))).build());
         addRenderableWidget(Button.builder(Component.literal("Clear results"), b -> {
             comparisonQuotes = List.of();
             comparisonSearch = "";
             notice = "Comparison results cleared.";
-        }).bounds(left + 182, top + sy(116), 112, Math.max(16, sy(22))).build());
+        }).bounds(left + 16 + buttonWidth + buttonGap, top + sy(116),
+                buttonWidth, Math.max(16, sy(22))).build());
     }
 
     private void loadComparison() {
