@@ -50,6 +50,7 @@ public final class EconomyScreen extends Screen {
         this.page = switch (initialPage == null ? "market" : initialPage.toLowerCase(Locale.ROOT)) {
             case "calculator" -> Page.CALCULATOR;
             case "inventory" -> Page.INVENTORY;
+            case "alerts" -> Page.ALERTS;
             default -> Page.MARKET;
         };
     }
