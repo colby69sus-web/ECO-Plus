@@ -34,6 +34,7 @@ public final class EconomyScreen extends Screen {
 
     private enum Page { MARKET, CALCULATOR, INVENTORY, ALERTS }
     private final Screen parent;
+    private final String initialSearch;
     private final EconomyWorkspace workspace = EconomyWorkspace.get();
     private Page page = Page.MARKET;
     private int left, top, panelWidth, panelHeight;
@@ -49,12 +50,17 @@ public final class EconomyScreen extends Screen {
     private boolean fetchingMarket;
 
     public EconomyScreen(Screen parent) {
-        this(parent, "market");
+        this(parent, "market", "");
     }
 
     public EconomyScreen(Screen parent, String initialPage) {
+        this(parent, initialPage, "");
+    }
+
+    public EconomyScreen(Screen parent, String initialPage, String initialSearch) {
         super(Component.literal("ECO+ Economy"));
         this.parent = parent;
+        this.initialSearch = initialSearch == null ? "" : initialSearch;
         this.page = switch (initialPage == null ? "market" : initialPage.toLowerCase(Locale.ROOT)) {
             case "calculator" -> Page.CALCULATOR;
             case "inventory" -> Page.INVENTORY;
@@ -109,6 +115,7 @@ public final class EconomyScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Save price record"), b -> recordQuote())
                 .bounds(left + 16, top + sy(228), 132, Math.max(16, sy(20))).build());
         addField(6, "Search item history", 270, panelWidth - 36);
+        if (!initialSearch.isBlank()) fields[6].setValue(initialSearch);
         addRenderableWidget(Button.builder(Component.literal("Compare shops"), b -> showComparison())
                 .bounds(left + 16, top + sy(300), 120, Math.max(16, sy(20))).build());
         addRenderableWidget(Button.builder(Component.literal(fetchingMarket ? "Fetching..." : "Fetch Donut AH"),
