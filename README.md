@@ -4,13 +4,13 @@
 
 ECO+ helps players understand markets, compare prices, calculate costs and inspect their own in-game context. It is designed to run on the player's client without requiring server installation.
 
-> **Development status:** Early development. Minecraft Java 1.21.11 with Fabric is the current verified build baseline. Other Minecraft 1.21.x releases require separate compatibility builds and tests.
+> **Development status:** Early development. Minecraft Java 1.21.11 with Fabric is the current build target. Other Minecraft 1.21.x releases require separate compatibility builds and tests.
 
 ## Assistant
 
 Press **J** to open the ECO+ assistant. Rebind it under **Options → Controls → Key Binds → ECO+ Assistant**.
 
-The assistant includes an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected by editing config/ecoplus.json and supplying an API key through an environment variable.
+The assistant provides an in-game chat UI, bounded read-only game context, and asynchronous AI provider calls. Local Ollama is the default provider. An OpenAI-compatible Chat Completions provider can be selected in config/ecoplus.json with an API key supplied through an environment variable.
 
 ## AI provider configuration
 
@@ -30,9 +30,9 @@ Default local configuration:
 
 To use an OpenAI-compatible provider, set provider to openai-compatible, endpoint to https://api.openai.com/v1, choose a model supported by your API account, set the OPENAI_API_KEY environment variable, and restart Minecraft. Other compatible endpoints may be configured the same way.
 
-API keys are read from the configured environment variable; ECO+ does not write them into its config. Keep your key private. Online providers receive the conversation you type. Game context and captured server text are omitted for online providers unless allowOnlineGameContext is deliberately set to true.
+API keys are read from the configured environment variable; ECO+ does not write them into its config or logs. Online providers receive the conversation you type. Game context and captured server text are omitted for online providers unless allowOnlineGameContext is deliberately set to true.
 
-The assistant runs requests asynchronously. Failed provider requests produce an in-game error instead of freezing Minecraft.
+Requests run asynchronously. A failed provider request produces an in-game error instead of freezing Minecraft.
 
 ## Game awareness
 
@@ -45,13 +45,13 @@ The local snapshot currently includes:
 - A bounded sample of nearby non-air blocks.
 - The screen title and visible item names/counts from an open container menu when the assistant is opened.
 
-This data is read from the Minecraft client. It is not uploaded to online providers unless the user opts in.
+Game data is read from the Minecraft client. It is not uploaded to online providers unless the user opts in.
 
 ## Economy awareness
 
-ECO+ captures client-visible chat/game messages and remembers recently issued economy commands such as worth, ah, bal and baltop. It retains a bounded local buffer and extracts number candidates from raw server text.
+ECO+ captures client-visible chat/game messages and remembers recently issued economy commands such as worth, ah, bal and baltop. It retains a bounded local buffer and extracts numeric candidates from raw server text.
 
-The DonutSMP profile recognizes the command family requested for this project; it does not assume a private API, fixed message format, or fixed Auction House layout. Generic servers can use the generic profile.
+The DonutSMP profile recognizes the requested command family; it does not assume a private API or fixed output format. Generic servers can use the generic profile.
 
 Important limitations:
 - ECO+ does not issue economy commands automatically.
@@ -62,21 +62,25 @@ Important limitations:
 
 ## Economy calculations
 
-Money calculations use BigDecimal to avoid floating-point rounding. The reusable calculation layer supports exact totals, averages and differences.
+Money calculations use BigDecimal to avoid floating-point rounding. The calculation layer supports exact totals, averages and differences, with unit tests.
 
 ## Build
 
-The Gradle wrapper is not committed yet. Install Gradle 9.8.2 and Java 21, then run:
+Install a Java 21 JDK, then run from the repository root:
 
 **Windows PowerShell**
 
-    gradle build
+    .\gradlew.bat build
 
-The mod JAR is produced in build/libs/.
+**macOS / Linux**
+
+    ./gradlew build
+
+The first run downloads Gradle 9.8.2 automatically. The mod JAR is produced in build/libs/.
 
 ## Compatibility
 
-Minecraft 1.21.11 / Fabric is the current build target. No other Minecraft 1.21.x release is claimed as supported until separately built and tested.
+Minecraft 1.21.11 / Fabric is the current build target. Other Minecraft 1.21.x releases are not claimed as supported until separately built and tested.
 
 ## Safety and privacy
 
