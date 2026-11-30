@@ -164,6 +164,21 @@ public final class DonutSmpApiClient {
                 + " environment variable is not set. A key can be created in game with /api.";
     }
 
+    /**
+     * Fetches normalized live Auction House rows for the economy workspace.
+     * This is read-only and requires the user's own DONUTSMP_API_KEY environment variable.
+     */
+    public CompletableFuture<List<DonutAuctionListing>> fetchMarketListings(DonutMarketQuery query) {
+        String key = apiKey();
+        if (key.isEmpty()) {
+            return CompletableFuture.failedFuture(new IllegalStateException(
+                    "DONUTSMP_API_KEY is not set. Configure your own DonutSMP API key in the environment."
+            ));
+        }
+        List<DonutAuctionListing> listings = new ArrayList<>();
+        return fetchPage(key, query, 1, listings).thenApply(ignored -> List.copyOf(listings));
+    }
+
     public CompletableFuture<String> fetchMarketEvidence(DonutMarketQuery query) {
         String search = query == null ? "" : safe(query.itemSearch());
         String sort = query == null ? "lowest_price" : safe(query.sort());
