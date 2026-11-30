@@ -35,6 +35,7 @@ public final class FeatureHubScreen extends Screen {
     private int sy(int value) { return Math.round(value * verticalScale); }
     private EditBox primary, secondary, tertiary, fourth, fifth, sixth;
     private String notice = "Your settings and records stay on this device.";
+    private String drawFarmingStatus = "";
 
     public FeatureHubScreen(Screen parent) {
         this(parent, "HOME", null);
@@ -59,6 +60,7 @@ public final class FeatureHubScreen extends Screen {
             case STREAMER -> "auction";
             case CHAT -> "rules";
             case EXTRAS -> "tasks";
+            case FARMING -> "session";
             default -> "track";
         };
         String requestedSection = initialSubSection == null
@@ -211,8 +213,15 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void initExtras() {
-        if (!data.extrasEnabled) return;
+        if (!data.extrasEnabled) {
+            notice = "Extras are disabled. Turn the Extras module back on to use these tools.";
+            return;
+        }
         if (subSection.equals("calculator")) {
+            if (!data.isFeatureEnabled("quick-calculator")) {
+                notice = "Quick Calculator is disabled. Right-click its tile in the directory to enable it.";
+                return;
+            }
             int half = Math.max(100, (bodyWidth - 28) / 2);
             addInput("Number A", bodyTop, half);
             addInput("Number B", bodyTop, half);
@@ -229,6 +238,10 @@ public final class FeatureHubScreen extends Screen {
             return;
         }
 
+        if (!data.isFeatureEnabled("to-do-list")) {
+            notice = "To-do List is disabled. Right-click its tile in the directory to enable it.";
+            return;
+        }
         addInput("Add a task", bodyTop, bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add task"), b -> {
             String task = value(primary);
@@ -256,8 +269,15 @@ public final class FeatureHubScreen extends Screen {
     }
 
     private void initChat() {
-        if (!data.chatSafetyEnabled) return;
+        if (!data.chatSafetyEnabled) {
+            notice = "Chat & Safety is disabled. Turn the module back on to use these tools.";
+            return;
+        }
         if (subSection.equals("second")) {
+            if (!data.isFeatureEnabled("second-chat-panel")) {
+                notice = "Second Chat is disabled. Right-click its tile in the directory to enable it.";
+                return;
+            }
             addRenderableWidget(Button.builder(Component.literal("Second chat: "
                             + (data.secondChatEnabled ? "ON" : "OFF")), b -> {
                 data.secondChatEnabled = !data.secondChatEnabled;
@@ -272,12 +292,20 @@ public final class FeatureHubScreen extends Screen {
             return;
         }
 
-        addRenderableWidget(Button.builder(Component.literal("Phrase alerts: "
-                        + (data.chatFilterEnabled ? "ON" : "OFF")), b -> {
-            data.chatFilterEnabled = !data.chatFilterEnabled;
-            save("Phrase alert preference updated.");
-            init();
-        }).bounds(left + 18, bodyTop, 160, 20).build());
+        boolean alertsEnabled = data.isFeatureEnabled("phrase-alerts");
+        boolean hideEnabled = data.isFeatureEnabled("ad-phrase-filter");
+        if (!alertsEnabled && !hideEnabled) {
+            notice = "Phrase Alerts and Ad Phrase Filter are both disabled in the module directory.";
+            return;
+        }
+        if (alertsEnabled) {
+            addRenderableWidget(Button.builder(Component.literal("Phrase alerts: "
+                            + (data.chatFilterEnabled ? "ON" : "OFF")), b -> {
+                data.chatFilterEnabled = !data.chatFilterEnabled;
+                save("Phrase alert preference updated.");
+                init();
+            }).bounds(left + 18, bodyTop, 160, 20).build());
+        }
 
         addInput("Word or phrase to highlight / hide", bodyTop + sy(26), bodyWidth - 104);
         addRenderableWidget(Button.builder(Component.literal("Add rule"), b -> {
@@ -300,45 +328,46 @@ public final class FeatureHubScreen extends Screen {
             init();
         }).bounds(left + 18, bodyTop + sy(52), 120, 18).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Text format helper"), b ->
-                minecraft.setScreen(new ColorCodeScreen(this)))
-                .bounds(left + 146, bodyTop + sy(52),
-                        Math.max(96, panelWidth - 164), 18).build());
+        if (data.isFeatureEnabled("colour-code-editor")) {
+            addRenderableWidget(Button.builder(Component.literal("Text format helper"), b ->
+                    minecraft.setScreen(new ColorCodeScreen(this)))
+                    .bounds(left + 146, bodyTop + sy(52),
+                            Math.max(96, panelWidth - 164), 18).build());
+        }
 
-        addRenderableWidget(Button.builder(Component.literal("Hide matched lines: "
-                        + (data.chatHideMatchesEnabled ? "ON" : "OFF")), b -> {
-            data.chatHideMatchesEnabled = !data.chatHideMatchesEnabled;
-            save(data.chatHideMatchesEnabled
-                    ? "Custom phrase matches will be hidden from local chat."
-                    : "Custom phrase matches will remain visible.");
-            init();
-        }).bounds(left + 18, bodyTop + sy(78), 160, 18).build());
+        if (hideEnabled) {
+            addRenderableWidget(Button.builder(Component.literal("Hide matched lines: "
+                            + (data.chatHideMatchesEnabled ? "ON" : "OFF")), b -> {
+                data.chatHideMatchesEnabled = !data.chatHideMatchesEnabled;
+                save(data.chatHideMatchesEnabled
+                        ? "Custom phrase matches will be hidden from local chat."
+                        : "Custom phrase matches will remain visible.");
+                init();
+            }).bounds(left + 18, bodyTop + sy(78), 160, 18).build());
+        }
     }
 
     private void initFarming() {
-        if (!data.farmingEnabled) return;
-
-        if (subSection.equals("minute")) {
-            addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
-                            ? "Cancel 60s test" : "Start 60s test"), b -> {
-                if (!data.minuteTestActive && !data.farmingSessionActive) {
-                    notice = "Start the farming session first. Only active session time is counted.";
-                    return;
-                }
-                data.toggleMinuteTest(System.currentTimeMillis());
-                notice = data.minuteTestActive ? "60 active seconds will be measured while the session runs."
-                        : "60-second sample cancelled.";
-                init();
-            }).bounds(left + 18, bodyTop, Math.min(190, bodyWidth - 12), 20).build());
-
-            addRenderableWidget(Button.builder(Component.literal("Clear samples"), b -> {
-                data.minuteTestResults.clear();
-                save("Minute-test history cleared.");
-                init();
-            }).bounds(left + 18, bodyTop + sy(28), 120, 18).build());
+        if (!data.farmingEnabled) {
+            notice = "Farming is disabled. Turn the module back on to use these tools.";
             return;
         }
+        if (subSection.equals("minute")) {
+            if (!data.isFeatureEnabled("minute-test")) {
+                notice = "Minute Test is disabled. Right-click its tile in the directory to enable it.";
+                return;
+            }
+            initMinuteTestSection();
+            return;
+        }
+        if (!data.isFeatureEnabled("session-statistics")) {
+            notice = "Session Statistics is disabled. Right-click its tile in the directory to enable it.";
+            return;
+        }
+        initFarmingSessionSection();
+    }
 
+    private void initFarmingSessionSection() {
         addRenderableWidget(Button.builder(Component.literal("Session: "
                         + (data.farmingSessionActive ? "RUNNING" : "STOPPED")), b -> {
             long now = System.currentTimeMillis();
@@ -366,8 +395,6 @@ public final class FeatureHubScreen extends Screen {
                 long count = Long.parseLong(value(secondary));
                 if (amount.signum() < 0 || count < 0) throw new NumberFormatException();
                 data.recordVerifiedPayout(amount, count, System.currentTimeMillis());
-                primary.setValue("");
-                secondary.setValue("");
                 notice = "Payout recorded. Values are user-verified.";
                 init();
             } catch (RuntimeException ex) {
@@ -375,7 +402,7 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + 18, bodyTop + sy(52), 130, 18).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Reset totals"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("Reset session"), b -> {
             if (data.minuteTestActive) data.cancelMinuteTest();
             data.farmingRevenue = BigDecimal.ZERO;
             data.farmingItems = 0;
@@ -383,13 +410,51 @@ public final class FeatureHubScreen extends Screen {
             data.farmingElapsedMillis = 0;
             data.farmingSessionActive = false;
             data.farmingStartedAtEpochMillis = 0;
-            save("Current session totals reset. Lifetime and 24-hour payout history were kept.");
+            save("Current session reset. Lifetime and 24-hour payout history were kept.");
             init();
-        }).bounds(left + 18, bodyTop + sy(78), 130, 18).build());
+        }).bounds(left + 154, bodyTop + sy(52), 130, 18).build());
+    }
+
+    private void initMinuteTestSection() {
+        String state = data.minuteTestActive
+                ? "RUNNING · " + Math.max(0, 60 - data.minuteTestAccumulatedMillis / 1000) + " active seconds left"
+                : "Ready for a 60-second sample";
+        addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
+                        ? "Cancel minute test" : "Start minute test"), b -> {
+            if (!data.minuteTestActive && !data.farmingSessionActive) {
+                notice = "Start a farming session on Session Stats before starting this test.";
+                return;
+            }
+            data.toggleMinuteTest(System.currentTimeMillis());
+            notice = data.minuteTestActive ? "The sample counts only while the farming session is running."
+                    : "Minute test cancelled.";
+            init();
+        }).bounds(left + 18, bodyTop, 180, 20).build());
+        if (data.minuteTestActive && !data.farmingSessionActive) {
+            addRenderableWidget(Button.builder(Component.literal("Start farming session"), b -> {
+                data.farmingSessionActive = true;
+                data.farmingStartedAtEpochMillis = System.currentTimeMillis();
+                data.save();
+                init();
+            }).bounds(left + 206, bodyTop, 170, 20).build());
+        }
+        drawFarmingStatus = state;
     }
 
     private void initStreamer() {
-        if (!data.streamerEnabled) return;
+        if (!data.streamerEnabled) {
+            notice = "Streamer tools are disabled. Turn the module back on to use these tools.";
+            return;
+        }
+        String key = switch (subSection) {
+            case "giveaway" -> "giveaway-roster";
+            case "alerts" -> "stream-alerts";
+            default -> "auction-tracker";
+        };
+        if (!data.isFeatureEnabled(key)) {
+            notice = "This Streamer tool is disabled. Right-click its tile in the directory to enable it.";
+            return;
+        }
         switch (subSection) {
             case "giveaway" -> initGiveawaySection();
             case "alerts" -> initStreamerAlertsSection();
