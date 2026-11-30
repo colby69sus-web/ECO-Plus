@@ -244,6 +244,7 @@ public final class FeatureHubScreen extends Screen {
                 long count = Long.parseLong(value(secondary));
                 if (amount.signum() < 0 || count < 0) throw new NumberFormatException();
                 data.farmingRevenue = data.farmingRevenue.add(amount);
+                data.farmingLifetimeRevenue = data.farmingLifetimeRevenue.add(amount);
                 data.farmingItems = Math.addExact(data.farmingItems, count);
                 data.farmingPayoutCount++;
                 save("Payout recorded. Values are user-verified.");
@@ -255,7 +256,17 @@ public final class FeatureHubScreen extends Screen {
             }
         }).bounds(left + 18, bodyTop + sy(130), 190, 22).build());
 
+        addRenderableWidget(Button.builder(Component.literal(data.minuteTestActive
+                        ? "Cancel 60-second test" : "Start 60-second test"), b -> {
+            data.toggleMinuteTest(System.currentTimeMillis());
+            notice = data.minuteTestActive
+                    ? "60-second test started. Only verified payout records count."
+                    : "60-second test cancelled.";
+            init();
+        }).bounds(left + 18, bodyTop + sy(160), 190, 22).build());
+
         addRenderableWidget(Button.builder(Component.literal("Reset session totals"), b -> {
+            if (data.minuteTestActive) data.cancelMinuteTest();
             data.farmingRevenue = BigDecimal.ZERO;
             data.farmingItems = 0;
             data.farmingPayoutCount = 0;
@@ -459,7 +470,14 @@ public final class FeatureHubScreen extends Screen {
                 String hourly = elapsed < 60000 ? "Collecting data"
                         : data.farmingRevenue.divide(BigDecimal.valueOf(elapsed / 3600000.0), 2, RoundingMode.HALF_UP).toPlainString();
                 drawLine(graphics, "Session time: " + (elapsed / 60000) + " min · Revenue/hour: " + hourly, y + 242);
-                drawLine(graphics, "Only payouts you verify are counted. No automatic selling or clicking.", y + 260);
+                drawLine(graphics, "Lifetime verified revenue: " + data.farmingLifetimeRevenue.toPlainString(), y + 258);
+                String testState = data.minuteTestActive
+                        ? "RUNNING · " + Math.max(0, 60 - (System.currentTimeMillis()
+                                - data.minuteTestStartedAtEpochMillis) / 1000) + "s remaining"
+                        : data.minuteTestResults.isEmpty() ? "No saved minute tests"
+                                : "Latest: " + data.minuteTestResults.get(0);
+                drawLine(graphics, "60-second test: " + testState, y + 274);
+                drawLine(graphics, "Only manually verified payouts count. No automatic selling or clicking.", y + 290);
             }
             case STREAMER -> {
                 if (panelWidth >= 700) {
