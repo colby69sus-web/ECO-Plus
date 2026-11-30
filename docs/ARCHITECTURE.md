@@ -58,17 +58,17 @@ Only Ollama endpoints on localhost/loopback are treated as local automatically. 
 - A bounded sample of nearby non-air blocks.
 - Current screen title and, when a container is open, visible item names/counts and limited tooltip/lore text.
 
-`awareness.ServerMessageCapture` records client-visible chat/game messages and player-issued economy commands. The data is treated as untrusted text; numeric tokens are candidates, not automatically verified prices.
+`awareness.ServerMessageCapture` observes visible chat for opt-in Chat & Safety features, and separately records only a bounded response window after a player-issued economy command when Market Prices is enabled. Ordinary chat is not retained by the economy evidence collector. The data is treated as untrusted text; numeric tokens are candidates, not automatically verified prices.
 
 ### Economy core
 
-- `economy.EconomyMath`: exact bulk totals, averages and differences.
+- `economy.EconomyMath`: exact bulk totals, averages and differences. `economy.EconomyWorkspace` owns saved quotes, exact calculations, price pings, item search, shop comparison and inventory totals.
 - `economy.PriceQuote`, `economy.MarketAnalysis`: normalized evidence and deterministic listing statistics.
 - `economy.InventoryValuation`: totals only items supplied with verified unit prices; missing prices remain explicitly unpriced.
 - `economy.EconomyEvidenceStore`: bounded recent command/message evidence.
 - `economy.EconomyParser`: extracts numeric candidates from visible text without assuming what each number means.
 
-The inventory valuation primitive is tested, but automated /worth normalization and complete inventory pricing are not implemented yet.
+Inventory valuation is available for the player's current inventory using exact saved item IDs and recorded prices; unknown item types remain unpriced. Strict visible `/worth` candidates require confirmation before they are saved.
 
 ### Server integrations
 
