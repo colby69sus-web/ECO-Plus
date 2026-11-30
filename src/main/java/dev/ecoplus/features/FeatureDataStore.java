@@ -36,6 +36,7 @@ public final class FeatureDataStore {
     public String auctionHighestBidder = "";
     public BigDecimal farmingRevenue = BigDecimal.ZERO;
     public BigDecimal farmingLifetimeRevenue = BigDecimal.ZERO;
+    public BigDecimal donationTotal = BigDecimal.ZERO;
     public long farmingItems = 0;
     public long farmingPayoutCount = 0;
     public List<String> tasks = new ArrayList<>();
@@ -44,6 +45,7 @@ public final class FeatureDataStore {
     public List<String> recentAlerts = new ArrayList<>();
     public List<String> recentChatMessages = new ArrayList<>();
     public List<String> minuteTestResults = new ArrayList<>();
+    public List<String> donationHistory = new ArrayList<>();
 
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("ecoplus-features.json");
@@ -101,6 +103,7 @@ public final class FeatureDataStore {
         minuteTestResults.add(0, java.time.Instant.ofEpochMilli(nowEpochMillis)
                 + " | 60s verified payout: " + earned.toPlainString());
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
+        while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
         minuteTestActive = false;
         minuteTestStartedAtEpochMillis = 0;
         save();
@@ -120,9 +123,11 @@ public final class FeatureDataStore {
         if (recentAlerts == null) recentAlerts = new ArrayList<>();
         if (recentChatMessages == null) recentChatMessages = new ArrayList<>();
         if (minuteTestResults == null) minuteTestResults = new ArrayList<>();
+        if (donationHistory == null) donationHistory = new ArrayList<>();
         if (auctionCurrentBid == null) auctionCurrentBid = BigDecimal.ZERO;
         if (farmingRevenue == null) farmingRevenue = BigDecimal.ZERO;
         if (farmingLifetimeRevenue == null) farmingLifetimeRevenue = BigDecimal.ZERO;
+        if (donationTotal == null) donationTotal = BigDecimal.ZERO;
         if (minuteTestStartingRevenue == null) minuteTestStartingRevenue = BigDecimal.ZERO;
         if (auctionItem == null) auctionItem = "";
         if (auctionHighestBidder == null) auctionHighestBidder = "";
