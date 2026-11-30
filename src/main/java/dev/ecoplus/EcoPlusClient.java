@@ -6,6 +6,7 @@ import dev.ecoplus.awareness.GameContextSnapshot;
 import dev.ecoplus.awareness.ServerMessageCapture;
 import dev.ecoplus.config.AssistantConfig;
 import dev.ecoplus.screens.AssistantScreen;
+import dev.ecoplus.screens.FeatureHubScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -23,6 +24,7 @@ public final class EcoPlusClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private KeyMapping openAssistantKey;
+    private KeyMapping openHubKey;
 
     @Override
     public void onInitializeClient() {
@@ -41,28 +43,31 @@ public final class EcoPlusClient implements ClientModInitializer {
                         category
                 )
         );
+        openHubKey = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping(
+                        "key.ecoplus.open_hub",
+                        InputConstants.Type.KEYSYM,
+                        InputConstants.KEY_O,
+                        category
+                )
+        );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openAssistantKey.consumeClick()) {
-                if (client.player == null) {
-                    continue;
-                }
-
-                // This is an open key, not a toggle: typing the bound letter
-                // in the assistant must never close it. Avoid stealing input
-                // while the player is typing in Minecraft chat.
-                if (client.screen instanceof AssistantScreen
-                        || client.screen instanceof ChatScreen) {
-                    continue;
-                }
-
+                if (client.player == null || client.screen instanceof AssistantScreen
+                        || client.screen instanceof ChatScreen) continue;
                 GameContextSnapshot snapshot = GameContextSnapshot.capture(client);
                 client.setScreen(new AssistantScreen(snapshot));
+            }
+            while (openHubKey.consumeClick()) {
+                if (client.player == null || client.screen instanceof ChatScreen
+                        || client.screen instanceof FeatureHubScreen) continue;
+                client.setScreen(new FeatureHubScreen(client.screen));
             }
         });
 
         LOGGER.info(
-                "ECO+ initialized. Press J to open the assistant. Active provider: {}",
+                "ECO+ initialized. Press J for AI Assistant or O for Feature Hub. Active provider: {}",
                 AssistantService.providerLabel()
         );
     }
