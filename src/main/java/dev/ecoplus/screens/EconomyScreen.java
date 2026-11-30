@@ -147,11 +147,12 @@ public final class EconomyScreen extends Screen {
     }
 
     private void showComparison() {
-        List<EconomyWorkspace.Quote> quotes = workspace.compareShops(value(0));
-        comparisonItem = value(0);
-        showComparison = true;
-        notice = quotes.isEmpty() ? "No recorded shop prices for that item."
-                : "Compared " + quotes.size() + " shops using their latest saved quotes.";
+        String item = value(0);
+        if (item.isBlank()) {
+            notice = "Enter an item ID or name before comparing shops.";
+            return;
+        }
+        minecraft.setScreen(new EconomyScreen(this, "comparison", item));
     }
 
     private void initCalculators() {
