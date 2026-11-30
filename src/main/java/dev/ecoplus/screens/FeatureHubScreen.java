@@ -29,7 +29,7 @@ public final class FeatureHubScreen extends Screen {
     private final FeatureDataStore data;
     private Page page = Page.HOME;
     private int left, top, panelWidth, panelHeight, bodyTop, bodyWidth;
-    private EditBox primary, secondary, tertiary;
+    private EditBox primary, secondary, tertiary, fourth, fifth;
     private String notice = "Your settings and records stay on this device.";
 
     public FeatureHubScreen(Screen parent) {
@@ -270,7 +270,7 @@ public final class FeatureHubScreen extends Screen {
         tertiary.setX(left + 18 + (bodyWidth - 120) / 2 + 12);
         addRenderableWidget(Button.builder(Component.literal("Record bid"), b -> {
             try {
-                BigDecimal bid = new BigDecimal(value(tertiary));
+                BigDecimal bid = new BigDecimal(value(fourth));
                 if (!data.auctionActive || value(tertiary).isBlank()
                         || bid.compareTo(data.auctionCurrentBid) <= 0) throw new IllegalArgumentException();
                 data.auctionCurrentBid = bid;
