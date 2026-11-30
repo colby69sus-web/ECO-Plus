@@ -7,6 +7,14 @@ import java.math.RoundingMode;
 public final class CalculatorEngine {
     private CalculatorEngine() {}
 
+    public static BigDecimal add(BigDecimal left, BigDecimal right) {
+        return require(left).add(require(right));
+    }
+
+    public static BigDecimal subtract(BigDecimal left, BigDecimal right) {
+        return require(left).subtract(require(right));
+    }
+
     public static BigDecimal multiply(BigDecimal left, BigDecimal right) {
         return require(left).multiply(require(right));
     }
