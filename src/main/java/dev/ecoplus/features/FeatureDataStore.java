@@ -216,8 +216,6 @@ public final class FeatureDataStore {
         minuteTestResults.add(0, java.time.Instant.ofEpochMilli(nowEpochMillis)
                 + " | 60s active session: " + earned.toPlainString() + " revenue, " + items + " items");
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
-        while (auctionBids.size() > 100) auctionBids.remove(auctionBids.size() - 1);
-        while (farmingPayoutEvents.size() > 2000) farmingPayoutEvents.remove(farmingPayoutEvents.size() - 1);
         minuteTestActive = false;
         minuteTestStartedAtEpochMillis = 0;
         minuteTestAccumulatedMillis = 0;
@@ -265,6 +263,8 @@ public final class FeatureDataStore {
         while (recentAlerts.size() > 50) recentAlerts.remove(0);
         while (recentChatMessages.size() > 100) recentChatMessages.remove(0);
         while (minuteTestResults.size() > 50) minuteTestResults.remove(minuteTestResults.size() - 1);
+        while (auctionBids.size() > 100) auctionBids.remove(auctionBids.size() - 1);
+        while (farmingPayoutEvents.size() > 2000) farmingPayoutEvents.remove(farmingPayoutEvents.size() - 1);
         while (donationHistory.size() > 100) donationHistory.remove(donationHistory.size() - 1);
         while (reminders.size() > 100) reminders.remove(reminders.size() - 1);
         while (waypoints.size() > 100) waypoints.remove(0);
