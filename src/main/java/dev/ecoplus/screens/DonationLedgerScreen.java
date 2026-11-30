@@ -86,10 +86,15 @@ public final class DonationLedgerScreen extends Screen {
         graphics.drawString(font, "Recorded total: " + data.donationTotal.toPlainString(),
                 left + 18, top + 46, ACCENT);
         graphics.drawString(font, "Recent verified donations", left + 18, top + 204, ACCENT);
-        for (int i = 0; i < Math.min(10, data.donationHistory.size()); i++) {
+        int visibleDonations = Math.max(0, Math.min(10, (panelHeight - 236) / 14));
+        for (int i = 0; i < Math.min(visibleDonations, data.donationHistory.size()); i++) {
             String line = data.donationHistory.get(i);
             if (line.length() > 82) line = line.substring(0, 79) + "...";
             graphics.drawString(font, line, left + 18, top + 224 + i * 14, MUTED);
+        }
+        if (data.donationHistory.size() > visibleDonations) {
+            graphics.drawString(font, (data.donationHistory.size() - visibleDonations)
+                    + " more records not shown.", left + 18, top + panelHeight - 64, MUTED);
         }
         graphics.drawString(font, notice, left + 18, top + panelHeight - 48,
                 notice.startsWith("Enter") ? WARN : MUTED);
